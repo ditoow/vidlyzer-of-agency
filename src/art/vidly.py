@@ -99,12 +99,81 @@ def chair(x,y,z,yaw,c,office=False):
     if not office:
         mesh('chair',x,y,z,2.1,3.5,2.35,yaw)
         return
+    # QUIGON PC ergonomic office chair (preserves existing chair color c on seat cushion & foam headrest)
     a=radians(yaw)
-    ball('Swivel seat',x,y+1.53,z,2.56,.67,2.52,c,mat='Fabric')
-    ball('Backrest',x+sin(a),y+2.63,z+cos(a),2.55,2.64,.72,c,angle=(yaw,-9),mat='Fabric')
-    post('Swivel',x,y+.72,z,1.35,.34,ink)
-    for angle in (0,60,120):
-        box('Caster base',x,y+.17,z,2.15,.23,.22,ink,angle=(angle,))
+    ca,sa=cos(a),sin(a)
+    charcoal,wheel_c,piston_c='222428','181A1E','2E3138'
+    frame_g,mesh_g,lumbar_d,silver,arm_p='C8CCD2','D9DDE3','2A2D33','D8DCE2','27292F'
+    def pt(lx,ly,lz):
+        return (x+lx*ca+lz*sa, y+ly, z-lx*sa+lz*ca)
+    def lbox(name,lx,ly,lz,w,h,d,col,pitch=0,roll=0,**opts):
+        wx,wy,wz=pt(lx,ly,lz)
+        box(name,wx,wy,wz,w,h,d,col,angle=(yaw,pitch,roll),**opts)
+    def lball(name,lx,ly,lz,w,h,d,col,pitch=0,**opts):
+        wx,wy,wz=pt(lx,ly,lz)
+        box(name,wx,wy,wz,w,h,d,col,angle=(yaw,pitch),shape='Ball',**opts)
+    def lrod(name,p0,p1,r,col,flat=False,**opts):
+        rod(name,pt(*p0),pt(*p1),r,col,flat=flat,**opts)
+    # 1. 5-star caster wheelbase & dual wheels
+    post('BaseHub',*pt(0,.36,0),.30,.34,charcoal)
+    for k in range(5):
+        ang=radians(k*72+180)
+        dx,dz=sin(ang),cos(ang)
+        lrod('StarLeg',(dx*.12,.36,dz*.12),(dx*1.00,.22,dz*1.00),.11,charcoal,True)
+        post('CasterSocket',*pt(dx*1.00,.19,dz*1.00),.13,.15,charcoal)
+        lball('CasterWheel',dx*1.00,.105,dz*1.00,.18,.21,.21,wheel_c)
+    # 2. Pneumatic gas lift, tilt mechanism & right adjustment lever
+    post('GasSleeve',*pt(0,.72,0),.58,.22,wheel_c)
+    post('GasPiston',*pt(0,1.04,0),.36,.15,piston_c,mat='Metal')
+    lbox('TiltMech',0,1.27,.06,.68,.22,.84,charcoal)
+    post('TensionKnob',*pt(0,1.12,-.22),.22,.20,wheel_c)
+    lrod('LeverRod',(.28,1.24,.08),(.76,1.14,.18),.045,wheel_c)
+    lbox('LeverPaddle',.84,1.13,.20,.24,.045,.13,wheel_c)
+    # 3. Dark under-seat pan & contoured upholstered seat cushion (color c)
+    lbox('SeatPan',0,1.40,.02,1.78,.12,1.68,charcoal)
+    lbox('SeatCushion',0,1.54,-.02,1.70,.23,1.58,c,mat='Fabric')
+    lrod('SeatFrontRoll',(-.83,1.52,-.80),(.83,1.52,-.80),.23,c,mat='Fabric')
+    lrod('SeatBackRoll',(-.83,1.54,.76),(.83,1.54,.76),.22,c,mat='Fabric')
+    lrod('SeatBolsterL',(-.84,1.55,-.78),(-.84,1.55,.74),.23,c,mat='Fabric')
+    lrod('SeatBolsterR',(.84,1.55,-.78),(.84,1.55,.74),.23,c,mat='Fabric')
+    for sx in (-.83,.83):
+        for sz in (-.79,.75):
+            lball('SeatCorner',sx,1.535,sz,.23,.23,.23,c,mat='Fabric')
+    lball('SeatCrown',0,1.61,-.04,1.78,.17,1.68,c,mat='Fabric')
+    # 4. Rear spine bracket
+    lrod('SpineLower',(0,1.32,.42),(0,1.46,.88),.16,charcoal,True)
+    lrod('SpineUpper',(0,1.45,.88),(0,1.98,.94),.15,charcoal,True)
+    # 5. Reclined light-grey tapered frame & breathable translucent mesh backrest
+    tilt=radians(9.5)
+    ct,st=cos(tilt),sin(tilt)
+    def bp(bx,by,bz):
+        return (bx, 1.60+by*ct-bz*st, .84+by*st+bz*ct)
+    hback,wbot,wtop=2.02,.81,.68
+    for s in (-1,1):
+        lrod('FrameSide',bp(s*wbot,0,0),bp(s*wtop,hback,0),.12,frame_g,True)
+        lball('FrameCornerB',*bp(s*wbot,0,0),.13,.13,.12,frame_g)
+        lball('FrameCornerT',*bp(s*wtop,hback,0),.13,.13,.12,frame_g)
+    lrod('FrameBottom',bp(-wbot,0,0),bp(wbot,0,0),.12,frame_g,True)
+    lrod('FrameTop',bp(-wtop,hback,0),bp(wtop,hback,0),.12,frame_g,True)
+    lbox('BackMeshMain',*bp(0,hback*.5,0),wtop*2-.02,hback-.04,.035,mesh_g,pitch=-9.5,alpha=.24,mat='Fabric')
+    # 6. Adjustable dark lumbar support & silver slider behind lower mesh
+    lbox('LumbarPad',*bp(0,.68,.048),1.06,.42,.05,lumbar_d,pitch=-9.5)
+    lbox('LumbarRail',*bp(0,.70,.095),.22,.78,.065,charcoal,pitch=-9.5)
+    lbox('LumbarSlider',*bp(0,.70,.135),.085,.18,.03,'AEB4BD',pitch=-9.5)
+    # 7. Contoured foam headrest (color c) + dark rear shell
+    lbox('HeadrestShell',*bp(0,hback+.14,.075),1.08,.44,.065,lumbar_d,pitch=-5.5)
+    lbox('HeadrestBody',*bp(0,hback+.17,-.02),.96,.36,.18,c,pitch=-5.5,mat='Fabric')
+    lrod('HeadrestTopRoll',bp(-.48,hback+.35,-.02),bp(.48,hback+.35,-.02),.18,c,mat='Fabric')
+    lrod('HeadrestBotRoll',bp(-.48,hback-.01,-.02),bp(.48,hback-.01,-.02),.18,c,mat='Fabric')
+    lball('HeadrestCrown',*bp(0,hback+.17,-.03),1.12,.52,.22,c,pitch=-5.5,mat='Fabric')
+    # 8. Black T-shaped adjustable armrests with silver collar trim (clears desk underside cleanly)
+    for s in (-1,1):
+        lrod('ArmMount',(s*.80,1.40,.06),(s*1.04,1.44,.06),.11,charcoal,True)
+        lrod('ArmPost',(s*1.04,1.44,.06),(s*1.04,2.14,-.02),.12,charcoal,True)
+        lbox('ArmSilverTrim',s*1.04,2.06,-.01,.125,.055,.155,silver,pitch=6,mat='Metal')
+        lbox('ArmPad',s*1.04,2.20,-.05,.24,.095,.68,arm_p)
+        post('ArmPadFront',*pt(s*1.04,2.20,-.39),.095,.24,arm_p)
+        post('ArmPadBack',*pt(s*1.04,2.20,.29),.095,.24,arm_p)
 
 def rounded(name,x,y,z,w,h,d,r,c,solid=False):
     box(name,x,y,z,w-2*r,h,d,c,solid=solid)
@@ -200,16 +269,16 @@ def shell():
     art(24,26.7,-21.3,1.27)
     sign('02   /   STUDIO',25,16,-21.27,10,1.63,ink,yellow)
 
-def sharing(path,x,y,z):
+def sharing(path,x,y,z,office=False):
     group(path)
     rounded('Community table',x,y+2.72,z,22,.48,5.8,.78,oak,True)
     for j in (-1,1):
         box('Trestle',x+j*8,y+1.27,z,.52,2.54,4.46,wood,solid=True)
-        box('lamp',x+j*6,y+2.96+.92,z,1.46,1.84,1.46,white,shape='Mesh',light=(1.35,13,'FFB666'))
+        box('lamp',x+j*6,y+2.96+.69,z,1.92,1.38,1.92,white,shape='Mesh',light=(1.05,13,'FF964A'))
     for i in range(-2,3):
         u=x+i*4.2
         for s in (-1,1):
-            chair(u,y,z+s*4,0 if s==1 else 180,red)
+            chair(u,y,z+s*4,0 if s==1 else 180,red,office=office)
             if (s+i)%3==0:
                 cup(u+1,y+2.96,z+1.7*s,white)
         if i%2==0:
@@ -273,7 +342,7 @@ def cafe():
         pendant(-16.8,10.53,z,red)
     offset=(0,0,0)
     sharing('02 Cafe/WFC for 10',1,0,9)
-    for i,(x,z) in enumerate([(-7,-4),(6,-4),(14,-15),(-26,31),(-9,31),(10,34),(25,35)]):
+    for i,(x,z) in enumerate([(-7,-4),(6,-4),(14,-15),(-26,31),(-9,31),(10,34),(18.5,25.5)]):
         cafe_table(i+1,x,z,i>=3)
     for x,z in [(-29,18),(-10,-12),(12,17),(18,-18)]:
         pot(x,0,z,1.23)
@@ -359,7 +428,7 @@ def studio():
     for i,(x,z) in enumerate([(-27,0),(-18,0),(-27,8),(-18,8),(-27,19),(-18,19)]):
         desk(i+1,x,z,i>=4)
     offset=(0,0,0)
-    sharing('04 Studio/Team for 10',-2,19,-12)
+    sharing('04 Studio/Team for 10',-2,19,-12,office=True)
     pot(16,19,-17,1.29)
     pot(-12,19,17,1.21)
 
@@ -476,7 +545,7 @@ def lounge():
         if i:
             box('Sofa seat',-2+i*1.55,20.56,17.12,2.61,.27,2.39,red,alpha=1,solid=True,cls='Seat')
     pot(-10.5,19,4.8,1.03)
-    box('lamp',4,21.43+1.0,4.5,1.56,2,1.56,white,shape='Mesh',light=(1.35,13,'FFB666'))
+    box('lamp',4.18,21.43+.595,4.84,1.65,1.19,1.65,white,shape='Mesh',light=(1.05,13,'FF964A'))
 
 def frontage():
     group('05 Facade/Canopy')
@@ -545,6 +614,107 @@ def frontage():
         box('A-frame',-6,2.64,42+i*.69,3.89,5.24,.28,wood,angle=(0,-i*16))
     sign('OPEN',-6,3.05,43.12,3.63,1.51,white,red)
     sign('08  -  22',-6,1.65,43.5,3.63,1.28,white,red)
+    dj_booth()
+
+def dj_booth():
+    # Minimalist open folding wooden DJ stand ("RADHIMIZ MUZIKK") + small portable speakers, warm lighting only.
+    group('03 Terrace/DJ Booth')
+    bx,by,bz,yaw=25.5,.15,34.5,-58
+    a=radians(yaw)
+    ca,sa=cos(a),sin(a)
+    espresso,metal_d,chassis,platter,knob_c,silver,bronze='3A261E','1F2126','1B1D22','2D3038','363A42','C4C9D0','C98A4E'
+    w_amber,w_gold,w_honey,w_deep,w_cream='FFBE68','FFD894','FFA24C','FF742E','FFE8B8'
+    def pt(lx,ly,lz):
+        return (bx+lx*ca+lz*sa, by+ly, bz-lx*sa+lz*ca)
+    def lbox(name,lx,ly,lz,w,h,d,col,dyaw=0,pitch=0,**opts):
+        wx,wy,wz=pt(lx,ly,lz)
+        box(name,wx,wy,wz,w,h,d,col,angle=(yaw+dyaw,pitch),**opts)
+    def lpost(name,lx,ly,lz,h,dia,col,**opts):
+        post(name,*pt(lx,ly,lz),h,dia,col,**opts)
+    def lrod(name,p0,p1,r,col,flat=False,**opts):
+        rod(name,pt(*p0),pt(*p1),r,col,flat=flat,**opts)
+    # 1. Slim open folding wooden table + compact hanging front nameplate ("RADHIMIZ MUZIKK")
+    tw,td,ty=5.6,2.15,3.04
+    lbox('TableFrame',0,ty,0,tw,.14,td,teak,solid=True,mat='Wood')
+    for i in range(-3,4):
+        lbox('TopSlat',0,ty+.06,i*.285,tw-.16,.05,.24,oak if i%2==0 else wood,mat='Wood')
+    lbox('FoldSeam',0,ty+.075,0,.04,.03,td-.12,metal_d,mat='Metal')
+    lx,lz=tw*.5-.16,td*.5-.14
+    for sx in (-1,1):
+        for sz in (-1,1):
+            lbox('FoldLeg',sx*lx,ty*.5,sz*lz,.13,ty,.13,teak,solid=True,mat='Wood')
+            lbox('LegFoot',sx*lx,.05,sz*lz,.15,.10,.15,chassis)
+        lbox('SideTieLow',sx*lx,.62,0,.10,.10,lz*2,teak,mat='Wood')
+        lrod('FoldBrace',(sx*lx,ty-.12,-lz+.1),(sx*lx,ty-.72,-lz+.75),.055,metal_d,mat='Metal')
+        lrod('FoldBraceF',(sx*lx,ty-.12,lz-.1),(sx*lx,ty-.72,lz-.75),.055,metal_d,mat='Metal')
+    lbox('BottomBar',0,.62,0,lx*2,.10,.10,teak,mat='Wood')
+    sy,sz=ty-.48,td*.5-.06
+    lbox('SignBoardFrame',0,sy,sz,4.85,.82,.08,oak,mat='Wood')
+    wx,wy,wz=pt(0,sy,sz+.03)
+    sign('RADHIMIZ MUZIKK',wx,wy,wz,4.68,.68,'FFF5DF',espresso,yaw=yaw,depth=.05)
+    # 2. 2-Deck DJ Controller (warm amber/gold LEDs only — no RGB)
+    topy=ty+.085
+    cx,cz=.28,-.08
+    lbox('ControllerBody',cx,topy+.09,cz,3.04,.18,1.42,chassis)
+    lbox('ControllerFace',cx,topy+.182,cz,2.92,.015,1.32,metal_d,mat='Metal')
+    for sx in (-1,1):
+        jx=cx+sx*.92
+        lpost('JogRingGlow',jx,topy+.195,cz+.06,.035,.80,w_amber,mat='Neon')
+        lpost('JogPlatter',jx,topy+.22,cz+.06,.06,.72,platter,mat='Metal')
+        lpost('JogCap',jx,topy+.252,cz+.06,.018,.22,chassis)
+        lpost('JogCenterLED',jx,topy+.262,cz+.06,.01,.085,w_gold,mat='Neon')
+        for row in range(2):
+            for col_i in range(4):
+                lbox('PerfPad',jx-.285+col_i*.19,topy+.198,cz-.42-row*.145,.14,.028,.10,
+                     w_honey if (row+col_i)%2==0 else w_gold,mat='Neon')
+        lpost('PlayBtn',jx-.42,topy+.198,cz-.25,.025,.085,w_gold,mat='Neon')
+        lpost('CueBtn',jx-.42,topy+.198,cz-.13,.025,.085,w_deep,mat='Neon')
+        lbox('TempoSlot',cx+sx*1.36,topy+.194,cz+.08,.04,.015,.56,chassis)
+        lbox('TempoCap',cx+sx*1.36,topy+.215,cz+.08+sx*.08,.10,.04,.07,silver)
+    lbox('CrossfaderSlot',cx,topy+.194,cz-.50,.54,.015,.04,chassis)
+    lbox('CrossfaderCap',cx-.04,topy+.22,cz-.50,.07,.05,.12,'FFF5DF')
+    for sx in (-.21,.21):
+        lbox('FaderSlot',cx+sx,topy+.194,cz-.17,.04,.015,.42,chassis)
+        lbox('FaderCap',cx+sx,topy+.22,cz-.12+sx*.24,.10,.05,.07,silver)
+        for k in range(4):
+            kz=cz+.15+k*.14
+            lpost('EQKnob',cx+sx,topy+.225,kz,.08,.08,knob_c)
+            lpost('EQTip',cx+sx,topy+.268,kz,.012,.05,w_cream)
+    for vx in (-.055,.055):
+        for b in range(6):
+            vcol=w_cream if b<3 else (w_honey if b<5 else w_deep)
+            lbox('VUMeterBar',cx+vx,topy+.196,cz-.30+b*.072,.05,.018,.04,vcol,mat='Neon')
+    lbox('WarmDeckLight',cx,topy+.45,cz,.1,.1,.1,w_amber,alpha=1,light=(.65,8,'FFC072'))
+    # 3. Laptop on Angled Stand + Warm Waveforms & Lid Stickers + Headphones
+    lbox('StandBase',-1.95,topy+.025,.08,.88,.05,.80,platter,dyaw=-14,mat='Metal')
+    lbox('LaptopBase',-1.95,topy+.58,.06,1.34,.06,.92,platter,dyaw=-14,pitch=-14,mat='Metal')
+    lbox('LaptopLid',-1.84,topy+1.01,.47,1.34,.86,.05,platter,dyaw=-14,pitch=16,mat='Metal')
+    lbox('LaptopScreen',-1.83,topy+1.01,.44,1.24,.76,.02,espresso,dyaw=-14,pitch=16)
+    lbox('WaveGlowA',-1.83,topy+1.15,.42,1.06,.11,.015,w_gold,dyaw=-14,pitch=16,mat='Neon')
+    lbox('WaveGlowB',-1.83,topy+.90,.42,1.06,.10,.015,w_honey,dyaw=-14,pitch=16,mat='Neon')
+    for sx in (-.25,.25):
+        lpost('EarCup',2.15+sx,topy+.10,-.48,.14,.30,chassis)
+        lpost('EarTrim',2.15+sx,topy+.13,-.48,.035,.32,bronze,mat='Metal')
+    lrod('HeadbandTop',(1.93,topy+.14,-.70),(2.37,topy+.14,-.70),.08,metal_d,True)
+    # 4. Small Compact Portable Speakers (tabletop + low side stool + mini cylinder row + power strip)
+    lbox('MiniSpeakerCab',2.26,topy+.56,.22,.76,1.12,.68,metal_d,dyaw=-14)
+    lbox('MiniSpeakerGrille',2.18,topy+.56,.54,.66,.98,.04,chassis,dyaw=-14,mat='Fabric')
+    lbox('MiniSpeakerLED',2.40,topy+.96,.56,.06,.035,.02,w_amber,dyaw=-14,mat='Neon')
+    for i in range(4):
+        mcx=-.68+i*.34
+        lpost('MiniCylSpeaker',mcx,topy+.46,.78,.92,.26,chassis,mat='Fabric')
+        lpost('MiniCylCapTop',mcx,topy+.93,.78,.03,.25,platter,mat='Metal')
+        lbox('MiniCylBadge',mcx,topy+.50,.915,.09,.22,.015,bronze)
+    # Low side stool on the left + 2nd compact portable speaker + power strip
+    lpost('SideStoolTop',-3.75,1.72,-.15,.10,1.48,teak,solid=True,mat='Wood')
+    for k in range(3):
+        ka=radians(k*120+25)
+        lrod('SideStoolLeg',(-3.75+sin(ka)*.42,1.68,-.15+cos(ka)*.42),(-3.75+sin(ka)*.56,.04,-.15+cos(ka)*.56),.08,metal_d,mat='Metal')
+    lbox('MiniSpeakerCab2',-3.75,2.33,-.15,.82,1.12,.72,metal_d,dyaw=14)
+    lbox('MiniSpeakerGrille2',-3.66,2.33,.19,.72,.98,.04,chassis,dyaw=14,mat='Fabric')
+    lbox('MiniSpeakerLED2',-3.42,2.73,.21,.06,.035,.02,w_amber,dyaw=14,mat='Neon')
+    lbox('PowerStrip',-2.35,.06,.35,.72,.11,.24,'FFF5DF',dyaw=18)
+    lrod('PowerCable',(-2.35,.04,.35),(-3.75,.04,-.15),.045,chassis)
 
 def district():
     group('06 Blok M/Plaza')
