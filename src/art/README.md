@@ -25,7 +25,7 @@ Hilangkan `-- --preview` untuk membuat file Blender tanpa merender PNG. Ekspor u
 ## Sumber dan hasil
 
 - `vidly.py` mengatur geometri dan palet. `assets.json` memetakan aset mesh, tekstur dan varian material Roblox. Tampilan aset di Studio bergantung pada izin pemuatan aset.
-- `target/VidlyAgency.rbxlx` adalah place mandiri dengan spawn, Lighting, MaterialService dan salinan skrip suasana. `src/shared/VidlyMoods.luau` menentukan preset Pagi, Sore dan Hujan. `src/client/VidlySky.client.luau` menyediakan tombol pilihan per pemain dan partikel hujan di luar gedung.
+- `target/VidlyAgency.rbxlx` adalah place mandiri dengan spawn, Lighting, MaterialService dan salinan skrip suasana. `src/shared/VidlyMoods.luau` menentukan preset Pagi, Sore dan Hujan. `src/client/VidlySky.client.luau` selalu memakai suasana Senja; tidak ada tombol pilihan untuk pemain.
 - `target/VidlyAgency.rbxmx` hanya memuat model untuk Workspace. Hindari duplikasi model. Skrip suasana dan varian MaterialService terpisah dari model ini.
 - `target/check.project.json` dan `target/validate.rbxlx` memeriksa impor model melalui Rojo. `target/code.rbxlx` memeriksa pemetaan proyek utama. Workspace tidak disinkronkan kembali ke generator.
 - `target/vidly.json` menjadi masukan Blender. `target/VidlyAgency.blend` memakai bentuk proksi lokal untuk MeshPart sehingga tampilannya dapat berbeda dari aset Roblox. Koleksi Views memuat kamera Street, Cafe, Studio dan Lounge. Opsi pratinjau menghasilkan empat PNG bernama sama di `target/` dengan Cycles 12 sampel.
