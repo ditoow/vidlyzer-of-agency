@@ -745,7 +745,7 @@ def district():
     rounded('Water',-41,.39,19,12,.11,12,2,'75CBCD')
     for i in range(9):
         post('Lily',rng.uniform(-45,-37),.49,rng.uniform(15,23),.07,1.35,leaves[i%4])
-    for x in (-57,57):
+    for x in (57,):
         box('Mural',x,10,-24,45,20,1,clay,solid=True)
         for j in (-1,0,1):
             art(x+j*14,9,-23.27,1.52)
@@ -765,54 +765,110 @@ def district():
         for y in range(5,h-1,6):
             box('Ribbon window',x,y,-73.95,13.51,3,.17,'86A5B4')
 
-def boundaries():
-    # Physical, diegetic Blok M compound boundaries (11.6+ studs solid, zero invisible walls).
-    def fence_run_z(side, x, z0, z1):
-        length = z1 - z0
-        zc = (z0 + z1) / 2
-        inward = 1 if x < 0 else -1
-        # Flush inner wall base (no climbable step ledge on the player side)
-        box('Compound plinth', x, .5, zc, 1.65, 1.0, length, clay, solid=True)
-        box('Compound wall', x, 2.6, zc, 1.6, 3.2, length, cream, solid=True, mat='Plaster')
-        box('Wall coping', x, 4.3, zc, 1.85, .28, length, oak, solid=True)
-        # Visible tinted architectural frosted glass + warm oak vertical slats up to 11.4 studs
-        box('Acoustic glass', x, 7.85, zc, .32, 7.1, length, 'C5E2E6', solid=True, alpha=.55)
-        box('Pergola beam', x, 11.6, zc, 1.9, .78, length + 1.2, oak, solid=True)
-        box('Mid rail', x, 7.9, zc, .95, .28, length, ink, solid=True)
-        z = z0 + 1.4
-        while z < z1 - .6:
-            box('Wood slat', x, 7.85, z, .68, 7.0, .44, wood, solid=True)
-            z += 2.8
-        # Rounded compound pillars + warm lanterns every ~16.5 studs
-        steps = max(2, int(round(length / 16.5)))
-        for i in range(steps + 1):
-            pz = z0 + i * length / steps
-            post('Compound pier', x, 6.0, pz, 12.0, 2.1, white, solid=True, mat='Plaster')
-            post('Pier cap', x, 12.18, pz, .38, 2.38, clay, solid=True)
-            if i % 2 == 1:
-                post('Lantern stem', x + inward * .95, 10.6, pz, .7, .24, ink)
-                ball('Compound lantern', x + inward * .95, 11.2, pz, .95, .95, .95, glow, mat='Neon',
-                     light=(.7, 16, 'FFD49B'))
-        # Outer puffy botanical hedges peeking nicely through the slats
-        z = z0 + 3.0
-        idx = 0
-        while z < z1 - 2.0:
-            ball('Hedge', x - inward * 1.9, 2.5 + .4 * sin(idx), z, 3.4, 4.6 + .6 * cos(idx), 4.2,
-                 leaves[idx % 4], solid=True)
-            if idx % 3 == 0:
-                ball('Bloom', x - inward * 1.2, 4.6, z + .5, .75, .75, .75, [red, yellow, cream][idx % 3])
-            z += 3.8
-            idx += 1
-        # Decorative M Bloc side alley gate (closed, framed in cobalt & oak)
-        gz = 18.0
-        box('Gate frame top', x + inward * .22, 10.2, gz, 1.4, .7, 9.6, blue, solid=True)
-        for s in (-1, 1):
-            post('Gate post', x + inward * .22, 5.4, gz + s * 4.6, 10.8, 1.05, blue, solid=True)
-        sign('M BLOC ALLEY' if x < 0 else 'VIDLY COMPOUND', x + inward * .96, 10.2, gz, 8.2, 1.05,
-             white, blue, yaw=90 if x < 0 else -90)
-        for s in (-1, 1):
-            pot(x + inward * 2.2, 0, gz + s * 5.6, .95)
+def literacy_park():
+    # The original plaza spans x ±97 and z -52..60. Extend it flush on three sides.
+    group('11 Taman Literasi/Paths')
+    grass, paving, iron = '91B874', 'F6E4C5', '292D35'
+    for x in (-115,115):
+        box('Side lawn',x,-.6,4,36,1.08,112,grass,solid=True)
+    box('North lawn',0,-.6,-63,266,1.08,22,grass,solid=True)
+    for x,z,w,d in [(-77,32,66,12),(-104,-17.5,12,87),(-60,-66,76,10),
+                    (14,-60,20,18),(-14.5,-48,37,6),(14,-48,20,6),
+                    (-38,-24,10,54),(53,-63,58,10),(108,2,12,100),(98,-58,32,20),
+                    (98,42,8,12)]:
+        box('Cream paving',x,0,z,w,.12,d,paving,solid=True)
+    # Align the return path to the outside of the building and between the rail piers.
+    for x in range(-106,-45,5):
+        box('Paver seam',x,.065,32,.04,.012,12,'DCC7A4')
+    for z in range(-67,-41,5):
+        box('Paver seam',14,.065,z,22,.012,.04,'DCC7A4')
+    for x,z in [(-91,40),(-116,17),(-117,-13),(-85,-49),(-58,-72),
+                (-11,-68),(32,-62),(72,-62),(117,-42),(119,7),(118,47)]:
+        mesh('tree',x,0,z,14,18,13,x*7)
+        post('Trunk',x,3,z,6,1.8,wood,solid=True)
+    for x,z in [(-81,21),(-66,21),(-81,42),(-116,33),(-116,-29),(-76,-73),
+                (-20,-72),(15,-70),(33,-55),(83,15),(84,38),(84,-11),
+                (120,28),(119,-22),(59,-55),(-17,-28),(10,-28)]:
+        rounded('Planting bed',x,.21,z,13,.54,5,1.95,'B9CD89')
+        for i in range(7):
+            u=x+(i-3)*1.68
+            ball('Foliage',u,1.15,z+sin(i),2.97,2.1+.71*cos(i),2.88,leaves[i%4])
+            if i%2:
+                ball('Bloom',u,2.12,z+sin(i)+.55,.63,.56,.6,cream if i==3 else yellow)
+    for x,z in [(-67,39),(-97,25),(-99,-29),(-42,-47),(21,-48),(95,34)]:
+        post('Bollard',x,1.35,z,2.7,.48,iron,solid=True)
+        post('Lantern',x,2.83,z,.52,.48,glow,mat='Neon',light=(.75,12,'FFC483'))
+        post('Cap',x,3.14,z,.1,.55,iron)
+    for x,z,yaw in [(-78,39,0),(16,-68,180),(94,24,90)]:
+        mesh('bench',x,0,z,7,3.4,2.5,yaw)
+        for j in (-1,1):
+            box('Park seat',x+1.52*j*cos(radians(yaw)),1.49,z-1.52*j*sin(radians(yaw)),
+                2.6,.34,2,oak,angle=(yaw,),solid=True,alpha=1,cls='Seat')
+    group('11 Taman Literasi/Wayfinding')
+    box('Monument',-56,5.45,25,1.1,10.9,5.8,iron,solid=True)
+    box('Stone base',-56,1,25,1.18,2,5.88,cream)
+    for text,y,h,fg in [('Taman',7.25,1.34,white),('Literasi',5.94,1.28,white),
+                        ('Vidly',4.69,1.13,yellow),('DEK MRT  >',3.13,.82,white)]:
+        sign(text,-55.4,y,25,4.92,h,fg,None,90)
+    ball('Sun',-55.4,9.36,25,.12,2.16,2.16,cream)
+    for j in (-1,1):
+        box('Book',-55.3,9.22,25+j*.32,.09,1.03,.48,iron,angle=(j*13,))
 
+    def rail(a,b):
+        # Handrails and midrails follow each slope. Only the raised walk has railings.
+        def lifted(pt,h):
+            return pt[0],pt[1]+h,pt[2]
+        for h in (1.24,2.27,3.6):
+            rod('Guard rail',lifted(a,h),lifted(b,h),.17 if h<3 else .26,iron,solid=True)
+        n=max(1,round(dist(a,b)/2.35))
+        for i in range(n+1):
+            x,y,z=[u+(v-u)*i/n for u,v in zip(a,b)]
+            post('Baluster',x,y+1.74,z,3.72,.15,iron)
+
+    def flight(x,y,z,dx,dz,steps,rise):
+        # One-stud treads. The deck and first/last risers meet without a gap.
+        for i in range(steps):
+            h=y+rise*(i+1)/steps
+            box('Oak step',x+dx*(i+.5),h-.4,z+dz*(i+.5),
+                1 if dx else 10.2,.8,10.2 if dx else 1,'AA6941' if i%2 else 'B5784D',
+                mat='Wood',solid=True)
+        for s in (-5.17,5.17):
+            a=(x+s*abs(dz),y,z+s*abs(dx))
+            b=(a[0]+dx*steps,y+rise,a[2]+dz*steps)
+            rail(a,b)
+            for h in (-.86,-.24,.38):
+                rod('White stringer',(a[0],y+h,a[2]),(b[0],y+rise+h,b[2]),.72,white,True,solid=True)
+        rod('Soffit',(x,y-.73,z),(x+dx*steps,y+rise-.73,z+dz*steps),.8,white,True)
+
+    def deck(x,y,z,w,d):
+        box('Ivory fascia',x,y-.78,z,w,1.12,d,white,solid=True)
+        box('Timber deck',x,y-.11,z,w,.22,d,oak,mat='Wood',solid=True)
+
+    group('11 Taman Literasi/West stairs')
+    flight(-104,0,26,0,-1,40,24)
+    deck(-98,24,-20,24,12)
+    rail((-109.5,24,-14),(-109.5,24,-25.5))
+    rail((-109.5,24,-25.5),(-86,24,-25.5))
+    rail((-98.83,24,-14.5),(-86,24,-14.5))
+    flight(-86,24,-20,1,0,18,11)
+    group('11 Taman Literasi/MRT crossing')
+    deck(-62,35,-38,12,48)
+    rail((-67.5,35,-25.17),(-67.5,35,-61.5))
+    rail((-56.5,35,-14.5),(-56.5,35,-50.83))
+    for z in (-14.5,-61.5):
+        rail((-67.5,35,z),(-56.5,35,z))
+    for z in (-28,-48):
+        for x in (-66,-58):
+            post('Bridge pier',x,16.88,z,33.76,1.25,white,solid=True)
+    group('11 Taman Literasi/North stairs')
+    flight(-56,35,-56,1,0,60,-35)
+    for x,z,h in [(-108,-24,24),(-88,-24,24),(-88,-16,24),(-104,6,12),
+                  (-38,-56,24),(-18,-56,12.3)]:
+        post('Support',x,h/2-.45,z,h-.9,1.44,white,solid=True)
+    for x,y,z in [(-97,24,-25.5),(-67.5,35,-31),(-56.5,35,-44),(-56,35,-61.5)]:
+        post('Marker',x,y+3.91,z,.47,.43,glow,mat='Neon',light=(.55,10,'FFD6A3'))
+
+def boundaries():
     def fence_run_x(z, x0, x1):
         length = x1 - x0
         xc = (x0 + x1) / 2
@@ -842,22 +898,6 @@ def boundaries():
                  leaves[idx % 4], solid=True)
             x += 3.9
             idx += 1
-
-    # 1. North Courtyard: joins the two existing 20-stud terracotta murals behind the agency
-    group('10 Boundaries/North Courtyard')
-    box('Courtyard plinth', 0, .6, -24, 71, 1.2, 1.7, clay, solid=True)
-    box('Courtyard wall', 0, 6.4, -24, 71, 10.4, 1.6, cream, solid=True, mat='Plaster')
-    box('Courtyard coping', 0, 11.75, -24, 71.5, .42, 1.95, oak, solid=True)
-    for x in range(-32, 33, 4):
-        box('Courtyard slat', x, 6.4, -23.1, .52, 10.2, .32, wood, solid=True)
-    for i, x in enumerate(range(-30, 31, 5)):
-        ball('Courtyard hedge', x, 12.6, -24.1, 4.6, 2.4 + .45 * sin(i), 2.8, leaves[i % 4])
-
-    # 2. West & East Compound Perimeter Walls (z = -24 to 58.5)
-    group('10 Boundaries/West Compound')
-    fence_run_z('West', -74, -24, 58.5)
-    group('10 Boundaries/East Compound')
-    fence_run_z('East', 74, -24, 58.5)
 
     # 3. Street Gates: Blok M Pedestrian Zone archways blocking both ends of the asphalt street
     group('10 Boundaries/Street Gates')
@@ -946,6 +986,7 @@ lounge()
 frontage()
 district()
 boundaries()
+literacy_park()
 
 if __name__ == '__main__':
     (OUT/'vidly.json').write_text(json.dumps(parts,separators=(',',':')),encoding='utf8')
