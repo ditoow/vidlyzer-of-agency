@@ -66,8 +66,33 @@ def mesh(key,x,y,z,w,h,d,yaw=0):
 def pot(x,y,z,s=1,c=clay):
     mesh('plant',x,y,z,3.6*s,4.4*s,2.85*s)
 
+_cup_idx = 0
 def cup(x,y,z,c):
-    mesh('mug',x,y,z,.94,.53,.77,180)
+    global _cup_idx
+    _cup_idx += 1
+    if _cup_idx % 2 == 1:
+        # Realistic Dirty Latte in 133ml clear faceted Gibraltar glass
+        post('GlassBody',x,y+.34,z,.66,.56,'ECF5FA',alpha=.76,mat='Glass')
+        post('GlassBase',x,y+.055,z,.11,.46,'E0ECF4',alpha=.58,mat='Glass')
+        post('MilkBottom',x,y+.21,z,.20,.45,'F2E8D8')
+        post('MilkWarm',x,y+.33,z,.06,.47,'D6BA98')
+        post('CaramelSwirl',x,y+.39,z,.08,.485,'9C663A')
+        post('EspressoRich',x,y+.48,z,.12,.50,'4E2410')
+        post('CremaSurface',x,y+.555,z,.035,.506,'C28A50')
+        post('CremaHighlight',x,y+.570,z,.012,.36,'E2C29A')
+    else:
+        # Realistic Mont Blanc (deep cold brew + cream foam + orange zest & nutmeg) in clear rocks glass
+        post('GlassWall',x,y+.33,z,.64,.585,'ECF5FA',alpha=.76,mat='Glass')
+        post('GlassBase',x,y+.045,z,.09,.57,'E0ECF4',alpha=.56,mat='Glass')
+        post('ColdBrew',x,y+.255,z,.34,.532,'220D06')
+        post('CreamBleed',x,y+.43,z,.025,.534,'AC8668')
+        post('CreamFoam',x,y+.515,z,.155,.538,'FAF5EE')
+        for i,(ox,oz,w,d,ang) in enumerate([(0,0,.09,.05,12),(.055,.03,.075,.04,63),(-.055,.025,.08,.038,-40),(.02,-.055,.075,.04,45),(-.045,-.045,.07,.035,115)]):
+            box('OrangeZest',x+ox,y+.598,z+oz,w,.03,d,'FF8A10' if i%2 else 'EE680A',angle=(ang,))
+        for i in range(10):
+            a=i*.63+.15
+            r=.11 if i%2==0 else .17
+            ball('NutmegDust',x+cos(a)*r,y+.594,z+sin(a)*r,.024,.012,.024,'603418' if i%2==0 else '8A4C26')
 
 def chair(x,y,z,yaw,c,office=False):
     box('Seat',x,y+1.52,z,2,.36,1.89,c,angle=(yaw,),solid=True,cls='Seat',alpha=1)

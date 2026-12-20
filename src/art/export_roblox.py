@@ -60,7 +60,9 @@ def geometry(parent, spec):
     cframe(p,'CFrame',pos,rotation)
     prop(p,'Color3uint8','Color3uint8',int('FF'+paint,16))
     prop(p,'float','Transparency',alpha)
-    prop(p,'token','Material',{'SmoothPlastic':272,'Wood':512,'Neon':288,'Fabric':1312,'Metal':1088,'Plaster':2310}[material])
+    if material=='Glass':
+        prop(p,'float','Reflectance',.28)
+    prop(p,'token','Material',{'SmoothPlastic':272,'Wood':512,'Neon':288,'Fabric':1312,'Metal':1088,'Plaster':2310,'Glass':1568}[material])
     for face in ['TopSurface','BottomSurface']:
         prop(p,'token',face,0)
     if cls=='Part':
