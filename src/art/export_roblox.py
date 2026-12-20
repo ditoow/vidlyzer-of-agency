@@ -1,0 +1,106 @@
+"""Write a standalone Roblox model and a separate local playtest place."""
+import json
+from itertools import count
+import xml.etree.ElementTree as ET
+
+from vidly import OUT, parts
+
+(OUT/'vidly.json').write_text(json.dumps(parts,separators=(',',':')),encoding='utf8')
+ids = count()
+xml = ET.Element('roblox', version='4')
+
+def prop(obj, kind, name, value):
+    node = ET.SubElement(obj.find('Properties'), kind, name=name)
+    if isinstance(value, dict):
+        for key,val in value.items():
+            ET.SubElement(node,key).text=str(val)
+    else:
+        node.text = str(value).lower() if isinstance(value,bool) else str(value)
+    return node
+
+def item(parent, cls, name):
+    obj = ET.SubElement(parent,'Item',{'class':cls,'referent':'RBX'+str(next(ids))})
+    ET.SubElement(obj,'Properties')
+    prop(obj,'string','Name',name)
+    return obj
+
+def color(obj, name, hexcode):
+    prop(obj,'Color3',name,dict(zip('RGB',[c/255 for c in bytes.fromhex(hexcode)])))
+
+def cframe(obj, name, coords, matrix):
+    fields = ['X','Y','Z']+['R%d%d'%(i,j) for i in range(3) for j in range(3)]
+    prop(obj,'CoordinateFrame',name,dict(zip(fields,[*coords,*matrix])))
+
+def geometry(parent, spec):
+    _,name,pos,size,paint,rotation,shape,collide,alpha,material,text,fg,light,cls = spec
+    p=item(parent,cls,name)
+    for key,value in [('Anchored',True),('CanCollide',collide),('CanTouch',cls=='Seat'),
+                      ('CastShadow',alpha==0 and material!='Neon')]:
+        prop(p,'bool',key,value)
+    prop(p,'Vector3','size',dict(zip('XYZ',size)))
+    cframe(p,'CFrame',pos,rotation)
+    prop(p,'Color3uint8','Color3uint8',int('FF'+paint,16))
+    prop(p,'float','Transparency',alpha)
+    prop(p,'token','Material',{'SmoothPlastic':272,'Wood':512,'Neon':288}[material])
+    for face in ['TopSurface','BottomSurface']:
+        prop(p,'token',face,0)
+    if cls=='Part':
+        prop(p,'token','shape',2 if shape=='Cylinder' else 1)
+    if shape=='Ball':
+        prop(item(p,'SpecialMesh','Mesh'),'token','MeshType',3)
+    if text:
+        gui=item(p,'SurfaceGui','SurfaceGui')
+        prop(gui,'token','Face',2)
+        prop(gui,'token','SizingMode',1)
+        prop(gui,'float','PixelsPerStud',48)
+        prop(gui,'float','LightInfluence',.12)
+        label=item(gui,'TextLabel','TextLabel')
+        for key,x,y in [('Size',.96,.94),('Position',.02,.03)]:
+            prop(label,'UDim2',key,dict(XS=x,XO=0,YS=y,YO=0))
+        prop(label,'float','BackgroundTransparency',1)
+        prop(label,'bool','TextScaled',True)
+        prop(label,'string','Text',text)
+        font=prop(label,'Font','FontFace',{})
+        ET.SubElement(ET.SubElement(font,'Family'),'url').text='rbxasset://fonts/families/GothamSSm.json'
+        ET.SubElement(font,'Weight').text='900'
+        ET.SubElement(font,'Style').text='Normal'
+        color(label,'TextColor3',fg)
+    if light:
+        lamp=item(p,'PointLight','PointLight')
+        prop(lamp,'float','Brightness',light[0])
+        prop(lamp,'float','Range',light[1])
+        color(lamp,'Color',light[2])
+
+model=item(xml,'Model','VidlyAgency')
+groups={'':model}
+for spec in parts:
+    path=''
+    for name in spec[0].split('/'):
+        key=path+'/'+name
+        if key not in groups:
+            groups[key]=item(groups[path],'Model',name)
+        path=key
+    geometry(groups[path],spec)
+ET.ElementTree(xml).write(OUT/'VidlyAgency.rbxmx',encoding='utf-8')
+
+xml.remove(model)
+world=item(xml,'Workspace','Workspace')
+world.append(model)
+geometry(world,('', 'SpawnLocation',[0,.5,0],[12,1,12],'FFFFFF',
+         [1,0,0,0,1,0,0,0,1],'Block',True,1,'SmoothPlastic','','',[],'SpawnLocation'))
+camera=item(world,'Camera','Camera')
+prop(camera,'float','FieldOfView',48)
+cframe(camera,'CFrame',[25,17.2,34],[.9314574,-.00847049,.36375195,0,.9997291,.02328013,-.36385056,-.02168445,.931205])
+prop(world,'Ref','CurrentCamera',camera.get('referent'))
+lighting=item(xml,'Lighting','Lighting')
+prop(lighting,'string','TimeOfDay','15:18:00')
+prop(lighting,'float','Brightness',2.25)
+prop(lighting,'float','ExposureCompensation',-.12)
+prop(lighting,'bool','GlobalShadows',True)
+color(lighting,'Ambient','7E6E70')
+color(lighting,'OutdoorAmbient','A29798')
+ET.ElementTree(xml).write(OUT/'VidlyAgency.rbxlx',encoding='utf-8')
+# Let Rojo validate the serialized model independently of the team's live project.
+(OUT/'check.project.json').write_text(json.dumps({'name':'Check','tree':{
+    '$className':'DataModel','Workspace':{'$className':'Workspace',
+    'VidlyAgency':{'$path':'VidlyAgency.rbxmx'}}}}))
