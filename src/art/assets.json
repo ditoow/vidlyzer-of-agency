@@ -1,0 +1,62 @@
+{
+  "meshes": {
+    "lamp": {
+      "mesh": "rbxassetid://101509662590801",
+      "texture": "rbxassetid://105957994924514"
+    },
+    "plant": {
+      "mesh": "rbxassetid://95031946786241",
+      "texture": "rbxassetid://98869100890526"
+    },
+    "bunny": {
+      "mesh": "rbxassetid://105847860182140",
+      "texture": "rbxassetid://118282032248688"
+    },
+    "espresso": {
+      "mesh": "rbxassetid://75854553995334",
+      "texture": "rbxassetid://79816882165192"
+    },
+    "mug": {
+      "mesh": "rbxassetid://112533629024321",
+      "texture": "rbxassetid://126550384787804"
+    },
+    "train": {
+      "mesh": "rbxassetid://76481205934395",
+      "texture": "rbxassetid://89869809821122"
+    },
+    "bean": {
+      "mesh": "rbxassetid://111296274941641",
+      "texture": "rbxassetid://133307422809323"
+    },
+    "tree": {
+      "mesh": "rbxassetid://76741613748817",
+      "texture": "rbxassetid://131578226871167"
+    },
+    "bench": {
+      "mesh": "rbxassetid://113066053184071",
+      "texture": "rbxassetid://92358259091526"
+    },
+    "streetlamp": {
+      "mesh": "rbxassetid://82571873465523",
+      "texture": "rbxassetid://77943884339724"
+    },
+    "sofa": {
+      "mesh": "rbxassetid://108599998891601",
+      "texture": "rbxassetid://114360437201470"
+    },
+    "chair": {
+      "mesh": "rbxassetid://117930721869843",
+      "texture": "rbxassetid://126184391689051"
+    }
+  },
+  "materials": {
+    "VidlyClay": {
+      "ColorMap": "rbxassetid://97851197885391",
+      "NormalMap": "rbxassetid://92640709020011",
+      "RoughnessMap": "rbxassetid://83705791342306",
+      "id": 2310,
+      "base": "Plaster",
+      "MetalnessMap": "rbxassetid://118657562441775"
+    }
+  }
+}

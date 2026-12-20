@@ -3,7 +3,8 @@ import json
 from itertools import count
 import xml.etree.ElementTree as ET
 
-from vidly import OUT, parts
+from pathlib import Path
+from vidly import OUT, parts, assets
 
 (OUT/'vidly.json').write_text(json.dumps(parts,separators=(',',':')),encoding='utf8')
 ids = count()
@@ -33,7 +34,25 @@ def cframe(obj, name, coords, matrix):
 
 def geometry(parent, spec):
     _,name,pos,size,paint,rotation,shape,collide,alpha,material,text,fg,light,cls = spec
+    if shape=='Mesh':
+        cls='MeshPart'
     p=item(parent,cls,name)
+    if cls=='MeshPart':
+        asset=assets['meshes'][name]
+        prop(p,'Content','MeshId',dict(url=asset['mesh']))
+        prop(p,'Content','TextureID',dict(url=asset['texture']))
+        prop(p,'Vector3','InitialSize',dict(zip('XYZ',size)))
+        if name in ('chair','bean','sofa'):
+            sa=item(p,'SurfaceAppearance','SurfaceAppearance')
+            prop(sa,'Content','ColorMap',dict(url=asset['texture']))
+            prop(sa,'Content','RoughnessMap',dict(url=assets['materials']['VidlyClay']['RoughnessMap']))
+    if material=='Plaster':
+        prop(p,'string','MaterialVariant','VidlyClay')
+    if material=='Metal':
+        prop(p,'float','Reflectance',.57)
+    if name.startswith('Step') or name in ('Enamel','espresso'):
+        prop(p,'float','Reflectance',.06)
+    prop(p,'bool','CanQuery',collide)
     for key,value in [('Anchored',True),('CanCollide',collide),('CanTouch',cls=='Seat'),
                       ('CastShadow',alpha==0 and material!='Neon')]:
         prop(p,'bool',key,value)
@@ -41,7 +60,7 @@ def geometry(parent, spec):
     cframe(p,'CFrame',pos,rotation)
     prop(p,'Color3uint8','Color3uint8',int('FF'+paint,16))
     prop(p,'float','Transparency',alpha)
-    prop(p,'token','Material',{'SmoothPlastic':272,'Wood':512,'Neon':288}[material])
+    prop(p,'token','Material',{'SmoothPlastic':272,'Wood':512,'Neon':288,'Fabric':1312,'Metal':1088,'Plaster':2310}[material])
     for face in ['TopSurface','BottomSurface']:
         prop(p,'token',face,0)
     if cls=='Part':
@@ -66,7 +85,12 @@ def geometry(parent, spec):
         ET.SubElement(font,'Style').text='Normal'
         color(label,'TextColor3',fg)
     if light:
-        lamp=item(p,'PointLight','PointLight')
+        kind='SpotLight' if name=='Spot lens' else 'PointLight'
+        lamp=item(p,kind,kind)
+        if kind=='SpotLight':
+            prop(lamp,'token','Face',3)
+            prop(lamp,'float','Angle',83)
+        prop(lamp,'bool','Shadows',kind=='SpotLight' or (name=='Diffuser' and spec[0] in ('02 Cafe/Retro espresso','04 Studio/Pitch room')))
         prop(lamp,'float','Brightness',light[0])
         prop(lamp,'float','Range',light[1])
         color(lamp,'Color',light[2])
@@ -90,15 +114,33 @@ geometry(world,('', 'SpawnLocation',[0,.5,0],[12,1,12],'FFFFFF',
          [1,0,0,0,1,0,0,0,1],'Block',True,1,'SmoothPlastic','','',[],'SpawnLocation'))
 camera=item(world,'Camera','Camera')
 prop(camera,'float','FieldOfView',48)
-cframe(camera,'CFrame',[25,17.2,34],[.9314574,-.00847049,.36375195,0,.9997291,.02328013,-.36385056,-.02168445,.931205])
+cframe(camera,'CFrame',[30,23,52],[.9314574,-.00847049,.36375195,0,.9997291,.02328013,-.36385056,-.02168445,.931205])
 prop(world,'Ref','CurrentCamera',camera.get('referent'))
 lighting=item(xml,'Lighting','Lighting')
-prop(lighting,'string','TimeOfDay','15:18:00')
-prop(lighting,'float','Brightness',2.25)
-prop(lighting,'float','ExposureCompensation',-.12)
+prop(lighting,'string','TimeOfDay','16:15:00')
+prop(lighting,'float','Brightness',2.9)
+prop(lighting,'float','ExposureCompensation',-.06)
 prop(lighting,'bool','GlobalShadows',True)
 color(lighting,'Ambient','7E6E70')
 color(lighting,'OutdoorAmbient','A29798')
+prop(lighting,'token','LightingStyle',0)
+prop(lighting,'bool','PrioritizeLightingQuality',True)
+prop(lighting,'float','ShadowSoftness',.38)
+materials=item(xml,'MaterialService','MaterialService')
+for name,spec in assets['materials'].items():
+    variant=item(materials,'MaterialVariant',name)
+    prop(variant,'token','BaseMaterial',spec['id'])
+    for key in ('ColorMap','NormalMap','RoughnessMap','MetalnessMap'):
+        if spec[key]:
+            prop(variant,'Content',key,dict(url=spec[key]))
+
+shared=item(item(xml,'ReplicatedStorage','ReplicatedStorage'),'Folder','Shared')
+starter=item(item(xml,'StarterPlayer','StarterPlayer'),'StarterPlayerScripts','StarterPlayerScripts')
+client=item(starter,'Folder','Client')
+for folder,cls,name,path in [(shared,'ModuleScript','VidlyMoods','shared/VidlyMoods.luau'),
+                             (client,'LocalScript','VidlySky','client/VidlySky.client.luau')]:
+    source=(Path(__file__).resolve().parents[1]/path).read_text(encoding='utf8')
+    prop(item(folder,cls,name),'ProtectedString','Source',source)
 ET.ElementTree(xml).write(OUT/'VidlyAgency.rbxlx',encoding='utf-8')
 # Let Rojo validate the serialized model independently of the team's live project.
 (OUT/'check.project.json').write_text(json.dumps({'name':'Check','tree':{
