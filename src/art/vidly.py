@@ -99,12 +99,81 @@ def chair(x,y,z,yaw,c,office=False):
     if not office:
         mesh('chair',x,y,z,2.1,3.5,2.35,yaw)
         return
+    # QUIGON PC ergonomic office chair (preserves existing chair color c on seat cushion & foam headrest)
     a=radians(yaw)
-    ball('Swivel seat',x,y+1.53,z,2.56,.67,2.52,c,mat='Fabric')
-    ball('Backrest',x+sin(a),y+2.63,z+cos(a),2.55,2.64,.72,c,angle=(yaw,-9),mat='Fabric')
-    post('Swivel',x,y+.72,z,1.35,.34,ink)
-    for angle in (0,60,120):
-        box('Caster base',x,y+.17,z,2.15,.23,.22,ink,angle=(angle,))
+    ca,sa=cos(a),sin(a)
+    charcoal,wheel_c,piston_c='222428','181A1E','2E3138'
+    frame_g,mesh_g,lumbar_d,silver,arm_p='C8CCD2','D9DDE3','2A2D33','D8DCE2','27292F'
+    def pt(lx,ly,lz):
+        return (x+lx*ca+lz*sa, y+ly, z-lx*sa+lz*ca)
+    def lbox(name,lx,ly,lz,w,h,d,col,pitch=0,roll=0,**opts):
+        wx,wy,wz=pt(lx,ly,lz)
+        box(name,wx,wy,wz,w,h,d,col,angle=(yaw,pitch,roll),**opts)
+    def lball(name,lx,ly,lz,w,h,d,col,pitch=0,**opts):
+        wx,wy,wz=pt(lx,ly,lz)
+        box(name,wx,wy,wz,w,h,d,col,angle=(yaw,pitch),shape='Ball',**opts)
+    def lrod(name,p0,p1,r,col,flat=False,**opts):
+        rod(name,pt(*p0),pt(*p1),r,col,flat=flat,**opts)
+    # 1. 5-star caster wheelbase & dual wheels
+    post('BaseHub',*pt(0,.36,0),.30,.34,charcoal)
+    for k in range(5):
+        ang=radians(k*72+180)
+        dx,dz=sin(ang),cos(ang)
+        lrod('StarLeg',(dx*.12,.36,dz*.12),(dx*1.00,.22,dz*1.00),.11,charcoal,True)
+        post('CasterSocket',*pt(dx*1.00,.19,dz*1.00),.13,.15,charcoal)
+        lball('CasterWheel',dx*1.00,.105,dz*1.00,.18,.21,.21,wheel_c)
+    # 2. Pneumatic gas lift, tilt mechanism & right adjustment lever
+    post('GasSleeve',*pt(0,.72,0),.58,.22,wheel_c)
+    post('GasPiston',*pt(0,1.04,0),.36,.15,piston_c,mat='Metal')
+    lbox('TiltMech',0,1.27,.06,.68,.22,.84,charcoal)
+    post('TensionKnob',*pt(0,1.12,-.22),.22,.20,wheel_c)
+    lrod('LeverRod',(.28,1.24,.08),(.76,1.14,.18),.045,wheel_c)
+    lbox('LeverPaddle',.84,1.13,.20,.24,.045,.13,wheel_c)
+    # 3. Dark under-seat pan & contoured upholstered seat cushion (color c)
+    lbox('SeatPan',0,1.40,.02,1.78,.12,1.68,charcoal)
+    lbox('SeatCushion',0,1.54,-.02,1.70,.23,1.58,c,mat='Fabric')
+    lrod('SeatFrontRoll',(-.83,1.52,-.80),(.83,1.52,-.80),.23,c,mat='Fabric')
+    lrod('SeatBackRoll',(-.83,1.54,.76),(.83,1.54,.76),.22,c,mat='Fabric')
+    lrod('SeatBolsterL',(-.84,1.55,-.78),(-.84,1.55,.74),.23,c,mat='Fabric')
+    lrod('SeatBolsterR',(.84,1.55,-.78),(.84,1.55,.74),.23,c,mat='Fabric')
+    for sx in (-.83,.83):
+        for sz in (-.79,.75):
+            lball('SeatCorner',sx,1.535,sz,.23,.23,.23,c,mat='Fabric')
+    lball('SeatCrown',0,1.61,-.04,1.78,.17,1.68,c,mat='Fabric')
+    # 4. Rear spine bracket
+    lrod('SpineLower',(0,1.32,.42),(0,1.46,.88),.16,charcoal,True)
+    lrod('SpineUpper',(0,1.45,.88),(0,1.98,.94),.15,charcoal,True)
+    # 5. Reclined light-grey tapered frame & breathable translucent mesh backrest
+    tilt=radians(9.5)
+    ct,st=cos(tilt),sin(tilt)
+    def bp(bx,by,bz):
+        return (bx, 1.60+by*ct-bz*st, .84+by*st+bz*ct)
+    hback,wbot,wtop=2.02,.81,.68
+    for s in (-1,1):
+        lrod('FrameSide',bp(s*wbot,0,0),bp(s*wtop,hback,0),.12,frame_g,True)
+        lball('FrameCornerB',*bp(s*wbot,0,0),.13,.13,.12,frame_g)
+        lball('FrameCornerT',*bp(s*wtop,hback,0),.13,.13,.12,frame_g)
+    lrod('FrameBottom',bp(-wbot,0,0),bp(wbot,0,0),.12,frame_g,True)
+    lrod('FrameTop',bp(-wtop,hback,0),bp(wtop,hback,0),.12,frame_g,True)
+    lbox('BackMeshMain',*bp(0,hback*.5,0),wtop*2-.02,hback-.04,.035,mesh_g,pitch=-9.5,alpha=.24,mat='Fabric')
+    # 6. Adjustable dark lumbar support & silver slider behind lower mesh
+    lbox('LumbarPad',*bp(0,.68,.048),1.06,.42,.05,lumbar_d,pitch=-9.5)
+    lbox('LumbarRail',*bp(0,.70,.095),.22,.78,.065,charcoal,pitch=-9.5)
+    lbox('LumbarSlider',*bp(0,.70,.135),.085,.18,.03,'AEB4BD',pitch=-9.5)
+    # 7. Contoured foam headrest (color c) + dark rear shell
+    lbox('HeadrestShell',*bp(0,hback+.14,.075),1.08,.44,.065,lumbar_d,pitch=-5.5)
+    lbox('HeadrestBody',*bp(0,hback+.17,-.02),.96,.36,.18,c,pitch=-5.5,mat='Fabric')
+    lrod('HeadrestTopRoll',bp(-.48,hback+.35,-.02),bp(.48,hback+.35,-.02),.18,c,mat='Fabric')
+    lrod('HeadrestBotRoll',bp(-.48,hback-.01,-.02),bp(.48,hback-.01,-.02),.18,c,mat='Fabric')
+    lball('HeadrestCrown',*bp(0,hback+.17,-.03),1.12,.52,.22,c,pitch=-5.5,mat='Fabric')
+    # 8. Black T-shaped adjustable armrests with silver collar trim (clears desk underside cleanly)
+    for s in (-1,1):
+        lrod('ArmMount',(s*.80,1.40,.06),(s*1.04,1.44,.06),.11,charcoal,True)
+        lrod('ArmPost',(s*1.04,1.44,.06),(s*1.04,2.14,-.02),.12,charcoal,True)
+        lbox('ArmSilverTrim',s*1.04,2.06,-.01,.125,.055,.155,silver,pitch=6,mat='Metal')
+        lbox('ArmPad',s*1.04,2.20,-.05,.24,.095,.68,arm_p)
+        post('ArmPadFront',*pt(s*1.04,2.20,-.39),.095,.24,arm_p)
+        post('ArmPadBack',*pt(s*1.04,2.20,.29),.095,.24,arm_p)
 
 def rounded(name,x,y,z,w,h,d,r,c,solid=False):
     box(name,x,y,z,w-2*r,h,d,c,solid=solid)
@@ -200,16 +269,16 @@ def shell():
     art(24,26.7,-21.3,1.27)
     sign('02   /   STUDIO',25,16,-21.27,10,1.63,ink,yellow)
 
-def sharing(path,x,y,z):
+def sharing(path,x,y,z,office=False):
     group(path)
     rounded('Community table',x,y+2.72,z,22,.48,5.8,.78,oak,True)
     for j in (-1,1):
         box('Trestle',x+j*8,y+1.27,z,.52,2.54,4.46,wood,solid=True)
-        box('lamp',x+j*6,y+2.96+.92,z,1.46,1.84,1.46,white,shape='Mesh',light=(1.35,13,'FFB666'))
+        box('lamp',x+j*6,y+2.96+.69,z,1.92,1.38,1.92,white,shape='Mesh',light=(1.05,13,'FF964A'))
     for i in range(-2,3):
         u=x+i*4.2
         for s in (-1,1):
-            chair(u,y,z+s*4,0 if s==1 else 180,red)
+            chair(u,y,z+s*4,0 if s==1 else 180,red,office=office)
             if (s+i)%3==0:
                 cup(u+1,y+2.96,z+1.7*s,white)
         if i%2==0:
@@ -273,7 +342,7 @@ def cafe():
         pendant(-16.8,10.53,z,red)
     offset=(0,0,0)
     sharing('02 Cafe/WFC for 10',1,0,9)
-    for i,(x,z) in enumerate([(-7,-4),(6,-4),(14,-15),(-26,31),(-9,31),(10,34),(25,35)]):
+    for i,(x,z) in enumerate([(-7,-4),(6,-4),(14,-15),(-26,31),(-9,31),(10,34),(18.5,25.5)]):
         cafe_table(i+1,x,z,i>=3)
     for x,z in [(-29,18),(-10,-12),(12,17),(18,-18)]:
         pot(x,0,z,1.23)
@@ -359,7 +428,7 @@ def studio():
     for i,(x,z) in enumerate([(-27,0),(-18,0),(-27,8),(-18,8),(-27,19),(-18,19)]):
         desk(i+1,x,z,i>=4)
     offset=(0,0,0)
-    sharing('04 Studio/Team for 10',-2,19,-12)
+    sharing('04 Studio/Team for 10',-2,19,-12,office=True)
     pot(16,19,-17,1.29)
     pot(-12,19,17,1.21)
 
@@ -476,7 +545,7 @@ def lounge():
         if i:
             box('Sofa seat',-2+i*1.55,20.56,17.12,2.61,.27,2.39,red,alpha=1,solid=True,cls='Seat')
     pot(-10.5,19,4.8,1.03)
-    box('lamp',4,21.43+1.0,4.5,1.56,2,1.56,white,shape='Mesh',light=(1.35,13,'FFB666'))
+    box('lamp',4.18,21.43+.595,4.84,1.65,1.19,1.65,white,shape='Mesh',light=(1.05,13,'FF964A'))
 
 def frontage():
     group('05 Facade/Canopy')
@@ -545,6 +614,107 @@ def frontage():
         box('A-frame',-6,2.64,42+i*.69,3.89,5.24,.28,wood,angle=(0,-i*16))
     sign('OPEN',-6,3.05,43.12,3.63,1.51,white,red)
     sign('08  -  22',-6,1.65,43.5,3.63,1.28,white,red)
+    dj_booth()
+
+def dj_booth():
+    # Minimalist open folding wooden DJ stand ("RADHIMIZ MUZIKK") + small portable speakers, warm lighting only.
+    group('03 Terrace/DJ Booth')
+    bx,by,bz,yaw=25.5,.15,34.5,-58
+    a=radians(yaw)
+    ca,sa=cos(a),sin(a)
+    espresso,metal_d,chassis,platter,knob_c,silver,bronze='3A261E','1F2126','1B1D22','2D3038','363A42','C4C9D0','C98A4E'
+    w_amber,w_gold,w_honey,w_deep,w_cream='FFBE68','FFD894','FFA24C','FF742E','FFE8B8'
+    def pt(lx,ly,lz):
+        return (bx+lx*ca+lz*sa, by+ly, bz-lx*sa+lz*ca)
+    def lbox(name,lx,ly,lz,w,h,d,col,dyaw=0,pitch=0,**opts):
+        wx,wy,wz=pt(lx,ly,lz)
+        box(name,wx,wy,wz,w,h,d,col,angle=(yaw+dyaw,pitch),**opts)
+    def lpost(name,lx,ly,lz,h,dia,col,**opts):
+        post(name,*pt(lx,ly,lz),h,dia,col,**opts)
+    def lrod(name,p0,p1,r,col,flat=False,**opts):
+        rod(name,pt(*p0),pt(*p1),r,col,flat=flat,**opts)
+    # 1. Slim open folding wooden table + compact hanging front nameplate ("RADHIMIZ MUZIKK")
+    tw,td,ty=5.6,2.15,3.04
+    lbox('TableFrame',0,ty,0,tw,.14,td,teak,solid=True,mat='Wood')
+    for i in range(-3,4):
+        lbox('TopSlat',0,ty+.06,i*.285,tw-.16,.05,.24,oak if i%2==0 else wood,mat='Wood')
+    lbox('FoldSeam',0,ty+.075,0,.04,.03,td-.12,metal_d,mat='Metal')
+    lx,lz=tw*.5-.16,td*.5-.14
+    for sx in (-1,1):
+        for sz in (-1,1):
+            lbox('FoldLeg',sx*lx,ty*.5,sz*lz,.13,ty,.13,teak,solid=True,mat='Wood')
+            lbox('LegFoot',sx*lx,.05,sz*lz,.15,.10,.15,chassis)
+        lbox('SideTieLow',sx*lx,.62,0,.10,.10,lz*2,teak,mat='Wood')
+        lrod('FoldBrace',(sx*lx,ty-.12,-lz+.1),(sx*lx,ty-.72,-lz+.75),.055,metal_d,mat='Metal')
+        lrod('FoldBraceF',(sx*lx,ty-.12,lz-.1),(sx*lx,ty-.72,lz-.75),.055,metal_d,mat='Metal')
+    lbox('BottomBar',0,.62,0,lx*2,.10,.10,teak,mat='Wood')
+    sy,sz=ty-.48,td*.5-.06
+    lbox('SignBoardFrame',0,sy,sz,4.85,.82,.08,oak,mat='Wood')
+    wx,wy,wz=pt(0,sy,sz+.03)
+    sign('RADHIMIZ MUZIKK',wx,wy,wz,4.68,.68,'FFF5DF',espresso,yaw=yaw,depth=.05)
+    # 2. 2-Deck DJ Controller (warm amber/gold LEDs only — no RGB)
+    topy=ty+.085
+    cx,cz=.28,-.08
+    lbox('ControllerBody',cx,topy+.09,cz,3.04,.18,1.42,chassis)
+    lbox('ControllerFace',cx,topy+.182,cz,2.92,.015,1.32,metal_d,mat='Metal')
+    for sx in (-1,1):
+        jx=cx+sx*.92
+        lpost('JogRingGlow',jx,topy+.195,cz+.06,.035,.80,w_amber,mat='Neon')
+        lpost('JogPlatter',jx,topy+.22,cz+.06,.06,.72,platter,mat='Metal')
+        lpost('JogCap',jx,topy+.252,cz+.06,.018,.22,chassis)
+        lpost('JogCenterLED',jx,topy+.262,cz+.06,.01,.085,w_gold,mat='Neon')
+        for row in range(2):
+            for col_i in range(4):
+                lbox('PerfPad',jx-.285+col_i*.19,topy+.198,cz-.42-row*.145,.14,.028,.10,
+                     w_honey if (row+col_i)%2==0 else w_gold,mat='Neon')
+        lpost('PlayBtn',jx-.42,topy+.198,cz-.25,.025,.085,w_gold,mat='Neon')
+        lpost('CueBtn',jx-.42,topy+.198,cz-.13,.025,.085,w_deep,mat='Neon')
+        lbox('TempoSlot',cx+sx*1.36,topy+.194,cz+.08,.04,.015,.56,chassis)
+        lbox('TempoCap',cx+sx*1.36,topy+.215,cz+.08+sx*.08,.10,.04,.07,silver)
+    lbox('CrossfaderSlot',cx,topy+.194,cz-.50,.54,.015,.04,chassis)
+    lbox('CrossfaderCap',cx-.04,topy+.22,cz-.50,.07,.05,.12,'FFF5DF')
+    for sx in (-.21,.21):
+        lbox('FaderSlot',cx+sx,topy+.194,cz-.17,.04,.015,.42,chassis)
+        lbox('FaderCap',cx+sx,topy+.22,cz-.12+sx*.24,.10,.05,.07,silver)
+        for k in range(4):
+            kz=cz+.15+k*.14
+            lpost('EQKnob',cx+sx,topy+.225,kz,.08,.08,knob_c)
+            lpost('EQTip',cx+sx,topy+.268,kz,.012,.05,w_cream)
+    for vx in (-.055,.055):
+        for b in range(6):
+            vcol=w_cream if b<3 else (w_honey if b<5 else w_deep)
+            lbox('VUMeterBar',cx+vx,topy+.196,cz-.30+b*.072,.05,.018,.04,vcol,mat='Neon')
+    lbox('WarmDeckLight',cx,topy+.45,cz,.1,.1,.1,w_amber,alpha=1,light=(.65,8,'FFC072'))
+    # 3. Laptop on Angled Stand + Warm Waveforms & Lid Stickers + Headphones
+    lbox('StandBase',-1.95,topy+.025,.08,.88,.05,.80,platter,dyaw=-14,mat='Metal')
+    lbox('LaptopBase',-1.95,topy+.58,.06,1.34,.06,.92,platter,dyaw=-14,pitch=-14,mat='Metal')
+    lbox('LaptopLid',-1.84,topy+1.01,.47,1.34,.86,.05,platter,dyaw=-14,pitch=16,mat='Metal')
+    lbox('LaptopScreen',-1.83,topy+1.01,.44,1.24,.76,.02,espresso,dyaw=-14,pitch=16)
+    lbox('WaveGlowA',-1.83,topy+1.15,.42,1.06,.11,.015,w_gold,dyaw=-14,pitch=16,mat='Neon')
+    lbox('WaveGlowB',-1.83,topy+.90,.42,1.06,.10,.015,w_honey,dyaw=-14,pitch=16,mat='Neon')
+    for sx in (-.25,.25):
+        lpost('EarCup',2.15+sx,topy+.10,-.48,.14,.30,chassis)
+        lpost('EarTrim',2.15+sx,topy+.13,-.48,.035,.32,bronze,mat='Metal')
+    lrod('HeadbandTop',(1.93,topy+.14,-.70),(2.37,topy+.14,-.70),.08,metal_d,True)
+    # 4. Small Compact Portable Speakers (tabletop + low side stool + mini cylinder row + power strip)
+    lbox('MiniSpeakerCab',2.26,topy+.56,.22,.76,1.12,.68,metal_d,dyaw=-14)
+    lbox('MiniSpeakerGrille',2.18,topy+.56,.54,.66,.98,.04,chassis,dyaw=-14,mat='Fabric')
+    lbox('MiniSpeakerLED',2.40,topy+.96,.56,.06,.035,.02,w_amber,dyaw=-14,mat='Neon')
+    for i in range(4):
+        mcx=-.68+i*.34
+        lpost('MiniCylSpeaker',mcx,topy+.46,.78,.92,.26,chassis,mat='Fabric')
+        lpost('MiniCylCapTop',mcx,topy+.93,.78,.03,.25,platter,mat='Metal')
+        lbox('MiniCylBadge',mcx,topy+.50,.915,.09,.22,.015,bronze)
+    # Low side stool on the left + 2nd compact portable speaker + power strip
+    lpost('SideStoolTop',-3.75,1.72,-.15,.10,1.48,teak,solid=True,mat='Wood')
+    for k in range(3):
+        ka=radians(k*120+25)
+        lrod('SideStoolLeg',(-3.75+sin(ka)*.42,1.68,-.15+cos(ka)*.42),(-3.75+sin(ka)*.56,.04,-.15+cos(ka)*.56),.08,metal_d,mat='Metal')
+    lbox('MiniSpeakerCab2',-3.75,2.33,-.15,.82,1.12,.72,metal_d,dyaw=14)
+    lbox('MiniSpeakerGrille2',-3.66,2.33,.19,.72,.98,.04,chassis,dyaw=14,mat='Fabric')
+    lbox('MiniSpeakerLED2',-3.42,2.73,.21,.06,.035,.02,w_amber,dyaw=14,mat='Neon')
+    lbox('PowerStrip',-2.35,.06,.35,.72,.11,.24,'FFF5DF',dyaw=18)
+    lrod('PowerCable',(-2.35,.04,.35),(-3.75,.04,-.15),.045,chassis)
 
 def district():
     group('06 Blok M/Plaza')
@@ -575,7 +745,7 @@ def district():
     rounded('Water',-41,.39,19,12,.11,12,2,'75CBCD')
     for i in range(9):
         post('Lily',rng.uniform(-45,-37),.49,rng.uniform(15,23),.07,1.35,leaves[i%4])
-    for x in (-57,57):
+    for x in (57,):
         box('Mural',x,10,-24,45,20,1,clay,solid=True)
         for j in (-1,0,1):
             art(x+j*14,9,-23.27,1.52)
@@ -595,54 +765,110 @@ def district():
         for y in range(5,h-1,6):
             box('Ribbon window',x,y,-73.95,13.51,3,.17,'86A5B4')
 
-def boundaries():
-    # Physical, diegetic Blok M compound boundaries (11.6+ studs solid, zero invisible walls).
-    def fence_run_z(side, x, z0, z1):
-        length = z1 - z0
-        zc = (z0 + z1) / 2
-        inward = 1 if x < 0 else -1
-        # Flush inner wall base (no climbable step ledge on the player side)
-        box('Compound plinth', x, .5, zc, 1.65, 1.0, length, clay, solid=True)
-        box('Compound wall', x, 2.6, zc, 1.6, 3.2, length, cream, solid=True, mat='Plaster')
-        box('Wall coping', x, 4.3, zc, 1.85, .28, length, oak, solid=True)
-        # Visible tinted architectural frosted glass + warm oak vertical slats up to 11.4 studs
-        box('Acoustic glass', x, 7.85, zc, .32, 7.1, length, 'C5E2E6', solid=True, alpha=.55)
-        box('Pergola beam', x, 11.6, zc, 1.9, .78, length + 1.2, oak, solid=True)
-        box('Mid rail', x, 7.9, zc, .95, .28, length, ink, solid=True)
-        z = z0 + 1.4
-        while z < z1 - .6:
-            box('Wood slat', x, 7.85, z, .68, 7.0, .44, wood, solid=True)
-            z += 2.8
-        # Rounded compound pillars + warm lanterns every ~16.5 studs
-        steps = max(2, int(round(length / 16.5)))
-        for i in range(steps + 1):
-            pz = z0 + i * length / steps
-            post('Compound pier', x, 6.0, pz, 12.0, 2.1, white, solid=True, mat='Plaster')
-            post('Pier cap', x, 12.18, pz, .38, 2.38, clay, solid=True)
-            if i % 2 == 1:
-                post('Lantern stem', x + inward * .95, 10.6, pz, .7, .24, ink)
-                ball('Compound lantern', x + inward * .95, 11.2, pz, .95, .95, .95, glow, mat='Neon',
-                     light=(.7, 16, 'FFD49B'))
-        # Outer puffy botanical hedges peeking nicely through the slats
-        z = z0 + 3.0
-        idx = 0
-        while z < z1 - 2.0:
-            ball('Hedge', x - inward * 1.9, 2.5 + .4 * sin(idx), z, 3.4, 4.6 + .6 * cos(idx), 4.2,
-                 leaves[idx % 4], solid=True)
-            if idx % 3 == 0:
-                ball('Bloom', x - inward * 1.2, 4.6, z + .5, .75, .75, .75, [red, yellow, cream][idx % 3])
-            z += 3.8
-            idx += 1
-        # Decorative M Bloc side alley gate (closed, framed in cobalt & oak)
-        gz = 18.0
-        box('Gate frame top', x + inward * .22, 10.2, gz, 1.4, .7, 9.6, blue, solid=True)
-        for s in (-1, 1):
-            post('Gate post', x + inward * .22, 5.4, gz + s * 4.6, 10.8, 1.05, blue, solid=True)
-        sign('M BLOC ALLEY' if x < 0 else 'VIDLY COMPOUND', x + inward * .96, 10.2, gz, 8.2, 1.05,
-             white, blue, yaw=90 if x < 0 else -90)
-        for s in (-1, 1):
-            pot(x + inward * 2.2, 0, gz + s * 5.6, .95)
+def literacy_park():
+    # The original plaza spans x ±97 and z -52..60. Extend it flush on three sides.
+    group('11 Taman Literasi/Paths')
+    grass, paving, iron = '91B874', 'F6E4C5', '292D35'
+    for x in (-115,115):
+        box('Side lawn',x,-.6,4,36,1.08,112,grass,solid=True)
+    box('North lawn',0,-.6,-63,266,1.08,22,grass,solid=True)
+    for x,z,w,d in [(-77,32,66,12),(-104,-17.5,12,87),(-60,-66,76,10),
+                    (14,-60,20,18),(-14.5,-48,37,6),(14,-48,20,6),
+                    (-38,-24,10,54),(53,-63,58,10),(108,2,12,100),(98,-58,32,20),
+                    (98,42,8,12)]:
+        box('Cream paving',x,0,z,w,.12,d,paving,solid=True)
+    # Align the return path to the outside of the building and between the rail piers.
+    for x in range(-106,-45,5):
+        box('Paver seam',x,.065,32,.04,.012,12,'DCC7A4')
+    for z in range(-67,-41,5):
+        box('Paver seam',14,.065,z,22,.012,.04,'DCC7A4')
+    for x,z in [(-91,40),(-116,17),(-117,-13),(-85,-49),(-58,-72),
+                (-11,-68),(32,-62),(72,-62),(117,-42),(119,7),(118,47)]:
+        mesh('tree',x,0,z,14,18,13,x*7)
+        post('Trunk',x,3,z,6,1.8,wood,solid=True)
+    for x,z in [(-81,21),(-66,21),(-81,42),(-116,33),(-116,-29),(-76,-73),
+                (-20,-72),(15,-70),(33,-55),(83,15),(84,38),(84,-11),
+                (120,28),(119,-22),(59,-55),(-17,-28),(10,-28)]:
+        rounded('Planting bed',x,.21,z,13,.54,5,1.95,'B9CD89')
+        for i in range(7):
+            u=x+(i-3)*1.68
+            ball('Foliage',u,1.15,z+sin(i),2.97,2.1+.71*cos(i),2.88,leaves[i%4])
+            if i%2:
+                ball('Bloom',u,2.12,z+sin(i)+.55,.63,.56,.6,cream if i==3 else yellow)
+    for x,z in [(-67,39),(-97,25),(-99,-29),(-42,-47),(21,-48),(95,34)]:
+        post('Bollard',x,1.35,z,2.7,.48,iron,solid=True)
+        post('Lantern',x,2.83,z,.52,.48,glow,mat='Neon',light=(.75,12,'FFC483'))
+        post('Cap',x,3.14,z,.1,.55,iron)
+    for x,z,yaw in [(-78,39,0),(16,-68,180),(94,24,90)]:
+        mesh('bench',x,0,z,7,3.4,2.5,yaw)
+        for j in (-1,1):
+            box('Park seat',x+1.52*j*cos(radians(yaw)),1.49,z-1.52*j*sin(radians(yaw)),
+                2.6,.34,2,oak,angle=(yaw,),solid=True,alpha=1,cls='Seat')
+    group('11 Taman Literasi/Wayfinding')
+    box('Monument',-56,5.45,25,1.1,10.9,5.8,iron,solid=True)
+    box('Stone base',-56,1,25,1.18,2,5.88,cream)
+    for text,y,h,fg in [('Taman',7.25,1.34,white),('Literasi',5.94,1.28,white),
+                        ('Vidly',4.69,1.13,yellow),('DEK MRT  >',3.13,.82,white)]:
+        sign(text,-55.4,y,25,4.92,h,fg,None,90)
+    ball('Sun',-55.4,9.36,25,.12,2.16,2.16,cream)
+    for j in (-1,1):
+        box('Book',-55.3,9.22,25+j*.32,.09,1.03,.48,iron,angle=(j*13,))
 
+    def rail(a,b):
+        # Handrails and midrails follow each slope. Only the raised walk has railings.
+        def lifted(pt,h):
+            return pt[0],pt[1]+h,pt[2]
+        for h in (1.24,2.27,3.6):
+            rod('Guard rail',lifted(a,h),lifted(b,h),.17 if h<3 else .26,iron,solid=True)
+        n=max(1,round(dist(a,b)/2.35))
+        for i in range(n+1):
+            x,y,z=[u+(v-u)*i/n for u,v in zip(a,b)]
+            post('Baluster',x,y+1.74,z,3.72,.15,iron)
+
+    def flight(x,y,z,dx,dz,steps,rise):
+        # One-stud treads. The deck and first/last risers meet without a gap.
+        for i in range(steps):
+            h=y+rise*(i+1)/steps
+            box('Oak step',x+dx*(i+.5),h-.4,z+dz*(i+.5),
+                1 if dx else 10.2,.8,10.2 if dx else 1,'AA6941' if i%2 else 'B5784D',
+                mat='Wood',solid=True)
+        for s in (-5.17,5.17):
+            a=(x+s*abs(dz),y,z+s*abs(dx))
+            b=(a[0]+dx*steps,y+rise,a[2]+dz*steps)
+            rail(a,b)
+            for h in (-.86,-.24,.38):
+                rod('White stringer',(a[0],y+h,a[2]),(b[0],y+rise+h,b[2]),.72,white,True,solid=True)
+        rod('Soffit',(x,y-.73,z),(x+dx*steps,y+rise-.73,z+dz*steps),.8,white,True)
+
+    def deck(x,y,z,w,d):
+        box('Ivory fascia',x,y-.78,z,w,1.12,d,white,solid=True)
+        box('Timber deck',x,y-.11,z,w,.22,d,oak,mat='Wood',solid=True)
+
+    group('11 Taman Literasi/West stairs')
+    flight(-104,0,26,0,-1,40,24)
+    deck(-98,24,-20,24,12)
+    rail((-109.5,24,-14),(-109.5,24,-25.5))
+    rail((-109.5,24,-25.5),(-86,24,-25.5))
+    rail((-98.83,24,-14.5),(-86,24,-14.5))
+    flight(-86,24,-20,1,0,18,11)
+    group('11 Taman Literasi/MRT crossing')
+    deck(-62,35,-38,12,48)
+    rail((-67.5,35,-25.17),(-67.5,35,-61.5))
+    rail((-56.5,35,-14.5),(-56.5,35,-50.83))
+    for z in (-14.5,-61.5):
+        rail((-67.5,35,z),(-56.5,35,z))
+    for z in (-28,-48):
+        for x in (-66,-58):
+            post('Bridge pier',x,16.88,z,33.76,1.25,white,solid=True)
+    group('11 Taman Literasi/North stairs')
+    flight(-56,35,-56,1,0,60,-35)
+    for x,z,h in [(-108,-24,24),(-88,-24,24),(-88,-16,24),(-104,6,12),
+                  (-38,-56,24),(-18,-56,12.3)]:
+        post('Support',x,h/2-.45,z,h-.9,1.44,white,solid=True)
+    for x,y,z in [(-97,24,-25.5),(-67.5,35,-31),(-56.5,35,-44),(-56,35,-61.5)]:
+        post('Marker',x,y+3.91,z,.47,.43,glow,mat='Neon',light=(.55,10,'FFD6A3'))
+
+def boundaries():
     def fence_run_x(z, x0, x1):
         length = x1 - x0
         xc = (x0 + x1) / 2
@@ -672,22 +898,6 @@ def boundaries():
                  leaves[idx % 4], solid=True)
             x += 3.9
             idx += 1
-
-    # 1. North Courtyard: joins the two existing 20-stud terracotta murals behind the agency
-    group('10 Boundaries/North Courtyard')
-    box('Courtyard plinth', 0, .6, -24, 71, 1.2, 1.7, clay, solid=True)
-    box('Courtyard wall', 0, 6.4, -24, 71, 10.4, 1.6, cream, solid=True, mat='Plaster')
-    box('Courtyard coping', 0, 11.75, -24, 71.5, .42, 1.95, oak, solid=True)
-    for x in range(-32, 33, 4):
-        box('Courtyard slat', x, 6.4, -23.1, .52, 10.2, .32, wood, solid=True)
-    for i, x in enumerate(range(-30, 31, 5)):
-        ball('Courtyard hedge', x, 12.6, -24.1, 4.6, 2.4 + .45 * sin(i), 2.8, leaves[i % 4])
-
-    # 2. West & East Compound Perimeter Walls (z = -24 to 58.5)
-    group('10 Boundaries/West Compound')
-    fence_run_z('West', -74, -24, 58.5)
-    group('10 Boundaries/East Compound')
-    fence_run_z('East', 74, -24, 58.5)
 
     # 3. Street Gates: Blok M Pedestrian Zone archways blocking both ends of the asphalt street
     group('10 Boundaries/Street Gates')
@@ -769,6 +979,194 @@ def boundaries():
     sign('BLOK M ZINE', kx, 11.2, kz - .95, 9.2, 1.05, white, dark, yaw=180)
     box('Kiosk glow', kx, 8.15, kz - .7, 8.8, .18, .3, glow, mat='Neon', light=(.75, 15, 'FFDCA8'))
 
+def world_border_and_city():
+    # Physical diegetic world border around the full expanded Taman Literasi footprint (0 invisible blocks)
+    # + 360-degree Blok M / Melawai surrounding buildings & skyline towers.
+    def border_run_z(x, z0, z1, inward):
+        length = z1 - z0
+        zc = (z0 + z1) / 2
+        box('Border plinth', x, .5, zc, 1.65, 1.0, length, clay, solid=True)
+        box('Border wall', x, 2.65, zc, 1.6, 3.3, length, cream, solid=True, mat='Plaster')
+        box('Border coping', x, 4.42, zc, 1.85, .28, length, oak, solid=True)
+        # Visible architectural frosted glass + warm oak vertical slats up to 11.8 studs (flush & unjumpable)
+        box('Border glass', x, 8.05, zc, .32, 7.2, length, 'C5E2E6', solid=True, alpha=.48)
+        box('Border beam', x, 11.85, zc, 1.88, .76, length + 1.2, oak, solid=True)
+        box('Border rail', x, 8.1, zc, .92, .26, length, ink, solid=True)
+        z = z0 + 2.0
+        while z < z1 - 1.0:
+            box('Border slat', x, 8.05, z, .62, 7.1, .42, wood, solid=True)
+            z += 4.2
+        steps = max(2, int(round(length / 22.0)))
+        for i in range(steps + 1):
+            pz = z0 + i * length / steps
+            post('Border pier', x, 6.1, pz, 12.2, 2.05, white, solid=True, mat='Plaster')
+            post('Border cap', x, 12.35, pz, .38, 2.35, clay, solid=True)
+            if i % 2 == 1:
+                ball('Border lantern', x + inward * .45, 12.95, pz, .95, .95, .95, glow, mat='Neon')
+
+    def border_run_x(z, x0, x1, inward_z):
+        length = x1 - x0
+        xc = (x0 + x1) / 2
+        box('Border plinth', xc, .5, z, length, 1.0, 1.65, clay, solid=True)
+        box('Border wall', xc, 2.65, z, length, 3.3, 1.6, cream, solid=True, mat='Plaster')
+        box('Border coping', xc, 4.42, z, length, .28, 1.85, oak, solid=True)
+        box('Border glass', xc, 8.05, z, length, 7.2, .32, 'C5E2E6', solid=True, alpha=.48)
+        box('Border beam', xc, 11.85, z, length + 1.2, .76, 1.88, oak, solid=True)
+        box('Border rail', xc, 8.1, z, length, .26, .92, ink, solid=True)
+        x = x0 + 2.0
+        while x < x1 - 1.0:
+            box('Border slat', x, 8.05, z, .42, 7.1, .62, wood, solid=True)
+            x += 4.2
+        steps = max(2, int(round(length / 24.0)))
+        for i in range(steps + 1):
+            px = x0 + i * length / steps
+            post('Border pier', px, 6.1, z, 12.2, 2.05, white, solid=True, mat='Plaster')
+            post('Border cap', px, 12.35, z, .38, 2.35, clay, solid=True)
+            if i % 2 == 1:
+                ball('Border lantern', px, 12.95, z + inward_z * .45, .95, .95, .95, glow, mat='Neon')
+
+    # 1. Closed Physical Perimeter around full expanded world (preserves 100% playable Taman Literasi!)
+    group('10 Boundaries/Outer Park Border')
+    border_run_z(-133.8, -74.8, 60.2, 1)    # West edge of West lawn
+    border_run_z(133.8, -74.8, 60.2, -1)    # East edge of East lawn
+    border_run_x(-74.8, -133.8, 133.8, 1)   # North edge of North lawn
+    border_run_x(60.2, -133.8, -73.2, -1)   # South-West return joining West Street Gate
+    border_run_x(60.2, 73.2, 133.8, -1)     # South-East return joining East Street Gate
+
+    # 2. Outer City Ground Apron (eliminates floating void cracks beneath surrounding buildings)
+    group('12 Surrounding Buildings/City Ground')
+    for cx, cz, w, d in [
+        (-174, 10, 82, 250), (174, 10, 82, 250),
+        (0, -104, 430, 60), (0, 114, 430, 68),
+        (-104, 71, 60, 22), (104, 71, 60, 22),
+    ]:
+        box('City apron', cx, -.68, cz, w, 1.0, d, 'D8C7B2', solid=True)
+
+    # 3. Stylized Blok M / Melawai Shophouses & Creative Lofts
+    def shophouse(cx, cz, w, h, d, body_c, podium_c, awning_c, facing, title=''):
+        # facing: '+X' (West side), '-X' (East side), '-Z' (South side)
+        yaw = {'+X': 90, '-X': -90, '-Z': 180, '+Z': 0}[facing]
+        # Ground-floor podium + upper plaster body + soft roof cornice + parapet
+        pod_h = 10.5
+        box('Podium', cx, pod_h / 2, cz, w, pod_h, d, podium_c, solid=True, mat='Plaster')
+        box('Upper body', cx, pod_h + (h - pod_h) / 2, cz, w - .4, h - pod_h, d - .4, body_c, solid=True, mat='Plaster')
+        box('Cornice', cx, h + .45, cz, w + .9, .95, d + .9, white)
+        box('Roof cap', cx, h + 1.25, cz, w + .2, .75, d + .2, wood)
+        box('Penthouse', cx, h + 2.8, cz, w * .45, 2.5, d * .45, cream)
+
+        # Street-facing facade details: shopfront window, awning, multi-story warm/glass windows & sign
+        front_off = (w / 2 + .12) if facing in ('+X', '-X') else (d / 2 + .12)
+        span = d if facing in ('+X', '-X') else w
+        fx, fz = cx, cz
+        if facing == '+X': fx = cx + front_off
+        elif facing == '-X': fx = cx - front_off
+        elif facing == '-Z': fz = cz - front_off
+        else: fz = cz + front_off
+
+        def fpos(along, y, out=0.0):
+            if facing == '+X': return (fx + out, y, cz + along)
+            if facing == '-X': return (fx - out, y, cz - along)
+            if facing == '-Z': return (cx - along, y, fz - out)
+            return (cx + along, y, fz + out)
+
+        def fdims(along_w, y_h, thick):
+            return (thick, y_h, along_w) if facing in ('+X', '-X') else (along_w, y_h, thick)
+
+        # Ground floor showcase window & warm interior glow
+        box('Shopfront glass', *fpos(0, 5.0, .06), *fdims(span * .76, 6.2, .22), '7CA9B8', alpha=.35)
+        box('Shopfront glow', *fpos(0, 5.0, -.08), *fdims(span * .70, 5.4, .18), 'FFD99B', mat='Neon')
+        # Angled fabric awning above shopfront
+        box('Shop awning', *fpos(0, 9.6, 1.35), *fdims(span * .84, .65, 2.8), awning_c, mat='Fabric')
+        box('Awning lip', *fpos(0, 9.15, 2.65), *fdims(span * .84, .55, .28), white, mat='Fabric')
+        # Upper floors ribbon/bay windows (mix of sunset reflection glass & cozy lit amber panes)
+        floors = max(1, int((h - 12) // 7.5))
+        cols = max(2, int(span // 6.5))
+        for fl in range(floors):
+            wy = 14.5 + fl * 7.2
+            if wy > h - 3.2:
+                break
+            box('Floor band', *fpos(0, wy - 2.6, .08), *fdims(span + .15, .42, .35), oak)
+            for ci in range(cols):
+                along = -span * .34 + ci * (span * .68 / max(1, cols - 1))
+                lit = (fl + ci + int(abs(cx + cz))) % 3 == 0
+                box('Window frame', *fpos(along, wy, .06), *fdims(3.5, 4.0, .24), ink)
+                box('Window pane', *fpos(along, wy, .14), *fdims(3.0, 3.4, .12),
+                    'FFD694' if lit else '84A8B8', mat='Neon' if lit else 'SmoothPlastic')
+        if title:
+            sign(title, *fpos(0, 11.4, .22), min(span * .68, 12.5), 1.35, white, ink, yaw=yaw)
+
+    # West District Shophouses (lined cleanly behind West border at X=-148, facing +X)
+    group('12 Surrounding Buildings/West District')
+    west_specs = [
+        (-148, -60, 20, 32, 24, 'F5E2CA', clay, blue, 'MELAWAI BOOKS'),
+        (-148, -14, 20, 26, 22, 'D4E1D6', 'E9CEAD', red, 'KOPI MELAWAI'),
+        (-148, 12,  20, 38, 22, 'EFE0CE', 'C98B6B', yellow, 'RECORD SHOP'),
+        (-148, 36,  20, 28, 22, 'D8D4E6', cream, blue, 'BLOK M GALLERY'),
+        (-148, 58,  20, 34, 20, 'F1D8C2', clay, red, 'STUDIO 09'),
+    ]
+    for cx, cz, w, h, d, bc, pc, ac, ttl in west_specs:
+        shophouse(cx, cz, w, h, d, bc, pc, ac, '+X', ttl)
+    # South-West corner building behind SW border wall (facing -Z)
+    shophouse(-104, 72, 34, 30, 18, 'F0DEC6', clay, yellow, '-Z', 'MELAWAI BAKERY')
+
+    # East District Shophouses (lined cleanly behind East border at X=+148, facing -X)
+    group('12 Surrounding Buildings/East District')
+    east_specs = [
+        (148, -60, 20, 34, 24, 'EFE0CE', clay, blue, 'M BLOC HALL'),
+        (148, -14, 20, 28, 22, 'F4DFC8', 'D8B696', yellow, 'VINYL & TEA'),
+        (148, 12,  20, 40, 22, 'CFE0D8', cream, red, 'ATELIER 04'),
+        (148, 36,  20, 30, 22, 'E8D1C2', 'C98B6B', blue, 'ROASTERY'),
+        (148, 58,  20, 36, 20, 'DDD7E8', cream, red, 'INDIE PRESS'),
+    ]
+    for cx, cz, w, h, d, bc, pc, ac, ttl in east_specs:
+        shophouse(cx, cz, w, h, d, bc, pc, ac, '-X', ttl)
+    # South-East corner building behind SE border wall (facing -Z)
+    shophouse(104, 72, 34, 32, 18, 'D4E2D8', 'E9CEAD', blue, '-Z', 'BLOK M PRINT')
+
+    # MRT Viaduct Portal Arches at West & East border crossings (Z=-38, open above Y=14 for MRT!)
+    group('12 Surrounding Buildings/MRT Portals')
+    for sx in (-1, 1):
+        px = sx * 138
+        for sz in (-46.5, -29.5):
+            box('Portal tower', px, 20, sz, 11, 40, 6.5, cream, solid=True, mat='Plaster')
+            box('Portal trim', px, 39.5, sz, 11.8, 1.4, 7.2, clay)
+        box('Portal lintel', px, 35.5, -38, 11.4, 7.2, 23.5, cream, solid=True, mat='Plaster')
+        box('Portal stripe', px - sx * 5.8, 35.5, -38, .3, 1.2, 21.5, mint)
+        sign('MRT BLOK M', px - sx * 5.9, 36.2, -38, 13.5, 1.5, white, blue, yaw=90 if sx < 0 else -90)
+
+    # South District Buildings (across Jalan Blok M behind South Boulevard, Halte & Zine Kiosk, facing -Z)
+    group('12 Surrounding Buildings/South District')
+    south_specs = [
+        (-114, 98, 28, 36, 20, 'EFE0CE', clay, red, 'MELAWAI ARCADE'),
+        (-76,  98, 30, 44, 20, 'D5E0D8', cream, blue, 'BLOK M PLAZA'),
+        (-38,  98, 28, 30, 20, 'F4DFC8', 'D8B696', yellow, 'KEDAI BUKU'),
+        (0,    98, 32, 48, 22, 'DCD8E6', clay, blue, 'MELAWAI HOUSE'),
+        (38,   98, 28, 34, 20, 'F0D9C4', cream, red, 'KOPI SELATAN'),
+        (76,   98, 30, 42, 20, 'CEE0DA', 'C98B6B', yellow, 'M BLOC MARKET'),
+        (114,  98, 28, 36, 20, 'EFE2CE', clay, blue, 'MELAWAI ART'),
+    ]
+    for cx, cz, w, h, d, bc, pc, ac, ttl in south_specs:
+        shophouse(cx, cz, w, h, d, bc, pc, ac, '-Z', ttl)
+
+    # 4. 360-Degree Distant Pastel Jakarta / SCBD Skyline Ring (West, East, South & North corners)
+    group('12 Surrounding Buildings/Outer Skyline')
+    sky_pal = ['C3C9D8', 'D6CDCA', 'A2C3CD', 'E5BFAD', 'D4D1DC']
+    def sky_tower(tx, tz, w, h, d, col, face_axis):
+        rounded('Sky tower', tx, h / 2, tz, w, h, d, 1.6, col)
+        for y in range(10, h - 2, 7):
+            if face_axis == 'X':
+                box('Sky window', tx + (w / 2 + .08 if tx < 0 else -w / 2 - .08), y, tz, .18, 3.0, d * .78, '86A5B4')
+            else:
+                box('Sky window', tx, y, tz + (d / 2 + .08 if tz < 0 else -d / 2 - .08), w * .78, 3.0, .18, '86A5B4')
+
+    for i, tz in enumerate(range(-68, 96, 26)):
+        sky_tower(-182, tz, 22, 50 + (i * 13) % 34, 20, sky_pal[i % 5], 'X')
+        sky_tower(182, tz, 22, 54 + (i * 17) % 32, 20, sky_pal[(i + 2) % 5], 'X')
+    for i, tx in enumerate(range(-155, 160, 31)):
+        sky_tower(tx, 128, 24, 48 + (i * 11) % 38, 22, sky_pal[(i + 1) % 5], 'Z')
+    for sx in (-1, 1):
+        sky_tower(sx * 187, -86, 22, 64, 24, sky_pal[0 if sx < 0 else 3], 'Z')
+
 shell()
 cafe()
 studio()
@@ -776,6 +1174,8 @@ lounge()
 frontage()
 district()
 boundaries()
+literacy_park()
+world_border_and_city()
 
 if __name__ == '__main__':
     (OUT/'vidly.json').write_text(json.dumps(parts,separators=(',',':')),encoding='utf8')

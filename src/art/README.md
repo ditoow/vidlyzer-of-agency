@@ -8,6 +8,12 @@ Bangunan dua lantai berukuran 64 × 44 stud dengan tinggi ruang 18 stud per lant
 
 V2 memakai tepi membulat tanpa garis kontur cel shading. Aksen warna primer mengilap dipadukan dengan plester, kayu dan kain dof. Pencahayaan awal mengikuti suasana sore pukul 16.15.
 
+## Taman Literasi Vidly
+
+Plaza asli 194 × 112 stud tetap utuh. Dua sayap 36 × 112 dan taman utara 266 × 22 menambah 13.916 stud² permukaan dasar. Titik acuan berikut relatif terhadap pusat lantai kafe, dengan arah depan +Z.
+
+Mulai dari kolam di barat, ikuti paving ke tangga (-104, 26) pada bidang X/Z. Bordes setinggi 24 stud menghadap jendela kereta. Dek setinggi 35 stud melintasi MRT di X -62. Tangga seberang turun sejajar rel ke arah timur. Jalur kembali melewati kolong MRT di X -38. Kereta tetap menjadi latar.
+
 ## Ekspor lokal
 
 Jalankan dari root repo dengan Blender 5.0 dan Rojo versi proyek.

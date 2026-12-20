@@ -50,8 +50,8 @@ def geometry(parent, spec):
         prop(p,'string','MaterialVariant','VidlyClay')
     if material=='Metal':
         prop(p,'float','Reflectance',.57)
-    if name.startswith('Step') or name in ('Enamel','espresso'):
-        prop(p,'float','Reflectance',.06)
+    if name.startswith('Step') or name in ('Enamel','espresso','lamp'):
+        prop(p,'float','Reflectance',.08 if name=='lamp' else .06)
     prop(p,'bool','CanQuery',collide)
     for key,value in [('Anchored',True),('CanCollide',collide),('CanTouch',cls=='Seat'),
                       ('CastShadow',alpha==0 and material!='Neon')]:
@@ -105,6 +105,14 @@ def geometry(parent, spec):
             prop(bounce, 'float', 'Brightness', .35)
             prop(bounce, 'float', 'Range', 9)
             color(bounce, 'Color', 'FFC686')
+        if name == 'lamp':
+            pool = item(p, 'SpotLight', 'TablePoolLight')
+            prop(pool, 'token', 'Face', 3)
+            prop(pool, 'float', 'Angle', 128)
+            prop(pool, 'bool', 'Shadows', True)
+            prop(pool, 'float', 'Brightness', 2.6)
+            prop(pool, 'float', 'Range', 14)
+            color(pool, 'Color', 'FFB86A')
 
 model=item(xml,'Model','VidlyAgency')
 groups={'':model}
