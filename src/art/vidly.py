@@ -979,6 +979,194 @@ def boundaries():
     sign('BLOK M ZINE', kx, 11.2, kz - .95, 9.2, 1.05, white, dark, yaw=180)
     box('Kiosk glow', kx, 8.15, kz - .7, 8.8, .18, .3, glow, mat='Neon', light=(.75, 15, 'FFDCA8'))
 
+def world_border_and_city():
+    # Physical diegetic world border around the full expanded Taman Literasi footprint (0 invisible blocks)
+    # + 360-degree Blok M / Melawai surrounding buildings & skyline towers.
+    def border_run_z(x, z0, z1, inward):
+        length = z1 - z0
+        zc = (z0 + z1) / 2
+        box('Border plinth', x, .5, zc, 1.65, 1.0, length, clay, solid=True)
+        box('Border wall', x, 2.65, zc, 1.6, 3.3, length, cream, solid=True, mat='Plaster')
+        box('Border coping', x, 4.42, zc, 1.85, .28, length, oak, solid=True)
+        # Visible architectural frosted glass + warm oak vertical slats up to 11.8 studs (flush & unjumpable)
+        box('Border glass', x, 8.05, zc, .32, 7.2, length, 'C5E2E6', solid=True, alpha=.48)
+        box('Border beam', x, 11.85, zc, 1.88, .76, length + 1.2, oak, solid=True)
+        box('Border rail', x, 8.1, zc, .92, .26, length, ink, solid=True)
+        z = z0 + 2.0
+        while z < z1 - 1.0:
+            box('Border slat', x, 8.05, z, .62, 7.1, .42, wood, solid=True)
+            z += 4.2
+        steps = max(2, int(round(length / 22.0)))
+        for i in range(steps + 1):
+            pz = z0 + i * length / steps
+            post('Border pier', x, 6.1, pz, 12.2, 2.05, white, solid=True, mat='Plaster')
+            post('Border cap', x, 12.35, pz, .38, 2.35, clay, solid=True)
+            if i % 2 == 1:
+                ball('Border lantern', x + inward * .45, 12.95, pz, .95, .95, .95, glow, mat='Neon')
+
+    def border_run_x(z, x0, x1, inward_z):
+        length = x1 - x0
+        xc = (x0 + x1) / 2
+        box('Border plinth', xc, .5, z, length, 1.0, 1.65, clay, solid=True)
+        box('Border wall', xc, 2.65, z, length, 3.3, 1.6, cream, solid=True, mat='Plaster')
+        box('Border coping', xc, 4.42, z, length, .28, 1.85, oak, solid=True)
+        box('Border glass', xc, 8.05, z, length, 7.2, .32, 'C5E2E6', solid=True, alpha=.48)
+        box('Border beam', xc, 11.85, z, length + 1.2, .76, 1.88, oak, solid=True)
+        box('Border rail', xc, 8.1, z, length, .26, .92, ink, solid=True)
+        x = x0 + 2.0
+        while x < x1 - 1.0:
+            box('Border slat', x, 8.05, z, .42, 7.1, .62, wood, solid=True)
+            x += 4.2
+        steps = max(2, int(round(length / 24.0)))
+        for i in range(steps + 1):
+            px = x0 + i * length / steps
+            post('Border pier', px, 6.1, z, 12.2, 2.05, white, solid=True, mat='Plaster')
+            post('Border cap', px, 12.35, z, .38, 2.35, clay, solid=True)
+            if i % 2 == 1:
+                ball('Border lantern', px, 12.95, z + inward_z * .45, .95, .95, .95, glow, mat='Neon')
+
+    # 1. Closed Physical Perimeter around full expanded world (preserves 100% playable Taman Literasi!)
+    group('10 Boundaries/Outer Park Border')
+    border_run_z(-133.8, -74.8, 60.2, 1)    # West edge of West lawn
+    border_run_z(133.8, -74.8, 60.2, -1)    # East edge of East lawn
+    border_run_x(-74.8, -133.8, 133.8, 1)   # North edge of North lawn
+    border_run_x(60.2, -133.8, -73.2, -1)   # South-West return joining West Street Gate
+    border_run_x(60.2, 73.2, 133.8, -1)     # South-East return joining East Street Gate
+
+    # 2. Outer City Ground Apron (eliminates floating void cracks beneath surrounding buildings)
+    group('12 Surrounding Buildings/City Ground')
+    for cx, cz, w, d in [
+        (-174, 10, 82, 250), (174, 10, 82, 250),
+        (0, -104, 430, 60), (0, 114, 430, 68),
+        (-104, 71, 60, 22), (104, 71, 60, 22),
+    ]:
+        box('City apron', cx, -.68, cz, w, 1.0, d, 'D8C7B2', solid=True)
+
+    # 3. Stylized Blok M / Melawai Shophouses & Creative Lofts
+    def shophouse(cx, cz, w, h, d, body_c, podium_c, awning_c, facing, title=''):
+        # facing: '+X' (West side), '-X' (East side), '-Z' (South side)
+        yaw = {'+X': 90, '-X': -90, '-Z': 180, '+Z': 0}[facing]
+        # Ground-floor podium + upper plaster body + soft roof cornice + parapet
+        pod_h = 10.5
+        box('Podium', cx, pod_h / 2, cz, w, pod_h, d, podium_c, solid=True, mat='Plaster')
+        box('Upper body', cx, pod_h + (h - pod_h) / 2, cz, w - .4, h - pod_h, d - .4, body_c, solid=True, mat='Plaster')
+        box('Cornice', cx, h + .45, cz, w + .9, .95, d + .9, white)
+        box('Roof cap', cx, h + 1.25, cz, w + .2, .75, d + .2, wood)
+        box('Penthouse', cx, h + 2.8, cz, w * .45, 2.5, d * .45, cream)
+
+        # Street-facing facade details: shopfront window, awning, multi-story warm/glass windows & sign
+        front_off = (w / 2 + .12) if facing in ('+X', '-X') else (d / 2 + .12)
+        span = d if facing in ('+X', '-X') else w
+        fx, fz = cx, cz
+        if facing == '+X': fx = cx + front_off
+        elif facing == '-X': fx = cx - front_off
+        elif facing == '-Z': fz = cz - front_off
+        else: fz = cz + front_off
+
+        def fpos(along, y, out=0.0):
+            if facing == '+X': return (fx + out, y, cz + along)
+            if facing == '-X': return (fx - out, y, cz - along)
+            if facing == '-Z': return (cx - along, y, fz - out)
+            return (cx + along, y, fz + out)
+
+        def fdims(along_w, y_h, thick):
+            return (thick, y_h, along_w) if facing in ('+X', '-X') else (along_w, y_h, thick)
+
+        # Ground floor showcase window & warm interior glow
+        box('Shopfront glass', *fpos(0, 5.0, .06), *fdims(span * .76, 6.2, .22), '7CA9B8', alpha=.35)
+        box('Shopfront glow', *fpos(0, 5.0, -.08), *fdims(span * .70, 5.4, .18), 'FFD99B', mat='Neon')
+        # Angled fabric awning above shopfront
+        box('Shop awning', *fpos(0, 9.6, 1.35), *fdims(span * .84, .65, 2.8), awning_c, mat='Fabric')
+        box('Awning lip', *fpos(0, 9.15, 2.65), *fdims(span * .84, .55, .28), white, mat='Fabric')
+        # Upper floors ribbon/bay windows (mix of sunset reflection glass & cozy lit amber panes)
+        floors = max(1, int((h - 12) // 7.5))
+        cols = max(2, int(span // 6.5))
+        for fl in range(floors):
+            wy = 14.5 + fl * 7.2
+            if wy > h - 3.2:
+                break
+            box('Floor band', *fpos(0, wy - 2.6, .08), *fdims(span + .15, .42, .35), oak)
+            for ci in range(cols):
+                along = -span * .34 + ci * (span * .68 / max(1, cols - 1))
+                lit = (fl + ci + int(abs(cx + cz))) % 3 == 0
+                box('Window frame', *fpos(along, wy, .06), *fdims(3.5, 4.0, .24), ink)
+                box('Window pane', *fpos(along, wy, .14), *fdims(3.0, 3.4, .12),
+                    'FFD694' if lit else '84A8B8', mat='Neon' if lit else 'SmoothPlastic')
+        if title:
+            sign(title, *fpos(0, 11.4, .22), min(span * .68, 12.5), 1.35, white, ink, yaw=yaw)
+
+    # West District Shophouses (lined cleanly behind West border at X=-148, facing +X)
+    group('12 Surrounding Buildings/West District')
+    west_specs = [
+        (-148, -60, 20, 32, 24, 'F5E2CA', clay, blue, 'MELAWAI BOOKS'),
+        (-148, -14, 20, 26, 22, 'D4E1D6', 'E9CEAD', red, 'KOPI MELAWAI'),
+        (-148, 12,  20, 38, 22, 'EFE0CE', 'C98B6B', yellow, 'RECORD SHOP'),
+        (-148, 36,  20, 28, 22, 'D8D4E6', cream, blue, 'BLOK M GALLERY'),
+        (-148, 58,  20, 34, 20, 'F1D8C2', clay, red, 'STUDIO 09'),
+    ]
+    for cx, cz, w, h, d, bc, pc, ac, ttl in west_specs:
+        shophouse(cx, cz, w, h, d, bc, pc, ac, '+X', ttl)
+    # South-West corner building behind SW border wall (facing -Z)
+    shophouse(-104, 72, 34, 30, 18, 'F0DEC6', clay, yellow, '-Z', 'MELAWAI BAKERY')
+
+    # East District Shophouses (lined cleanly behind East border at X=+148, facing -X)
+    group('12 Surrounding Buildings/East District')
+    east_specs = [
+        (148, -60, 20, 34, 24, 'EFE0CE', clay, blue, 'M BLOC HALL'),
+        (148, -14, 20, 28, 22, 'F4DFC8', 'D8B696', yellow, 'VINYL & TEA'),
+        (148, 12,  20, 40, 22, 'CFE0D8', cream, red, 'ATELIER 04'),
+        (148, 36,  20, 30, 22, 'E8D1C2', 'C98B6B', blue, 'ROASTERY'),
+        (148, 58,  20, 36, 20, 'DDD7E8', cream, red, 'INDIE PRESS'),
+    ]
+    for cx, cz, w, h, d, bc, pc, ac, ttl in east_specs:
+        shophouse(cx, cz, w, h, d, bc, pc, ac, '-X', ttl)
+    # South-East corner building behind SE border wall (facing -Z)
+    shophouse(104, 72, 34, 32, 18, 'D4E2D8', 'E9CEAD', blue, '-Z', 'BLOK M PRINT')
+
+    # MRT Viaduct Portal Arches at West & East border crossings (Z=-38, open above Y=14 for MRT!)
+    group('12 Surrounding Buildings/MRT Portals')
+    for sx in (-1, 1):
+        px = sx * 138
+        for sz in (-46.5, -29.5):
+            box('Portal tower', px, 20, sz, 11, 40, 6.5, cream, solid=True, mat='Plaster')
+            box('Portal trim', px, 39.5, sz, 11.8, 1.4, 7.2, clay)
+        box('Portal lintel', px, 35.5, -38, 11.4, 7.2, 23.5, cream, solid=True, mat='Plaster')
+        box('Portal stripe', px - sx * 5.8, 35.5, -38, .3, 1.2, 21.5, mint)
+        sign('MRT BLOK M', px - sx * 5.9, 36.2, -38, 13.5, 1.5, white, blue, yaw=90 if sx < 0 else -90)
+
+    # South District Buildings (across Jalan Blok M behind South Boulevard, Halte & Zine Kiosk, facing -Z)
+    group('12 Surrounding Buildings/South District')
+    south_specs = [
+        (-114, 98, 28, 36, 20, 'EFE0CE', clay, red, 'MELAWAI ARCADE'),
+        (-76,  98, 30, 44, 20, 'D5E0D8', cream, blue, 'BLOK M PLAZA'),
+        (-38,  98, 28, 30, 20, 'F4DFC8', 'D8B696', yellow, 'KEDAI BUKU'),
+        (0,    98, 32, 48, 22, 'DCD8E6', clay, blue, 'MELAWAI HOUSE'),
+        (38,   98, 28, 34, 20, 'F0D9C4', cream, red, 'KOPI SELATAN'),
+        (76,   98, 30, 42, 20, 'CEE0DA', 'C98B6B', yellow, 'M BLOC MARKET'),
+        (114,  98, 28, 36, 20, 'EFE2CE', clay, blue, 'MELAWAI ART'),
+    ]
+    for cx, cz, w, h, d, bc, pc, ac, ttl in south_specs:
+        shophouse(cx, cz, w, h, d, bc, pc, ac, '-Z', ttl)
+
+    # 4. 360-Degree Distant Pastel Jakarta / SCBD Skyline Ring (West, East, South & North corners)
+    group('12 Surrounding Buildings/Outer Skyline')
+    sky_pal = ['C3C9D8', 'D6CDCA', 'A2C3CD', 'E5BFAD', 'D4D1DC']
+    def sky_tower(tx, tz, w, h, d, col, face_axis):
+        rounded('Sky tower', tx, h / 2, tz, w, h, d, 1.6, col)
+        for y in range(10, h - 2, 7):
+            if face_axis == 'X':
+                box('Sky window', tx + (w / 2 + .08 if tx < 0 else -w / 2 - .08), y, tz, .18, 3.0, d * .78, '86A5B4')
+            else:
+                box('Sky window', tx, y, tz + (d / 2 + .08 if tz < 0 else -d / 2 - .08), w * .78, 3.0, .18, '86A5B4')
+
+    for i, tz in enumerate(range(-68, 96, 26)):
+        sky_tower(-182, tz, 22, 50 + (i * 13) % 34, 20, sky_pal[i % 5], 'X')
+        sky_tower(182, tz, 22, 54 + (i * 17) % 32, 20, sky_pal[(i + 2) % 5], 'X')
+    for i, tx in enumerate(range(-155, 160, 31)):
+        sky_tower(tx, 128, 24, 48 + (i * 11) % 38, 22, sky_pal[(i + 1) % 5], 'Z')
+    for sx in (-1, 1):
+        sky_tower(sx * 187, -86, 22, 64, 24, sky_pal[0 if sx < 0 else 3], 'Z')
+
 shell()
 cafe()
 studio()
@@ -987,6 +1175,7 @@ frontage()
 district()
 boundaries()
 literacy_park()
+world_border_and_city()
 
 if __name__ == '__main__':
     (OUT/'vidly.json').write_text(json.dumps(parts,separators=(',',':')),encoding='utf8')
