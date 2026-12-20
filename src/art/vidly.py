@@ -569,12 +569,187 @@ def district():
         for y in range(5,h-1,6):
             box('Ribbon window',x,y,-73.95,13.51,3,.17,'86A5B4')
 
+def boundaries():
+    # Physical, diegetic Blok M compound boundaries (11.6+ studs solid, zero invisible walls).
+    def fence_run_z(side, x, z0, z1):
+        length = z1 - z0
+        zc = (z0 + z1) / 2
+        inward = 1 if x < 0 else -1
+        # Flush inner wall base (no climbable step ledge on the player side)
+        box('Compound plinth', x, .5, zc, 1.65, 1.0, length, clay, solid=True)
+        box('Compound wall', x, 2.6, zc, 1.6, 3.2, length, cream, solid=True, mat='Plaster')
+        box('Wall coping', x, 4.3, zc, 1.85, .28, length, oak, solid=True)
+        # Visible tinted architectural frosted glass + warm oak vertical slats up to 11.4 studs
+        box('Acoustic glass', x, 7.85, zc, .32, 7.1, length, 'C5E2E6', solid=True, alpha=.55)
+        box('Pergola beam', x, 11.6, zc, 1.9, .78, length + 1.2, oak, solid=True)
+        box('Mid rail', x, 7.9, zc, .95, .28, length, ink, solid=True)
+        z = z0 + 1.4
+        while z < z1 - .6:
+            box('Wood slat', x, 7.85, z, .68, 7.0, .44, wood, solid=True)
+            z += 2.8
+        # Rounded compound pillars + warm lanterns every ~16.5 studs
+        steps = max(2, int(round(length / 16.5)))
+        for i in range(steps + 1):
+            pz = z0 + i * length / steps
+            post('Compound pier', x, 6.0, pz, 12.0, 2.1, white, solid=True, mat='Plaster')
+            post('Pier cap', x, 12.18, pz, .38, 2.38, clay, solid=True)
+            if i % 2 == 1:
+                post('Lantern stem', x + inward * .95, 10.6, pz, .7, .24, ink)
+                ball('Compound lantern', x + inward * .95, 11.2, pz, .95, .95, .95, glow, mat='Neon',
+                     light=(.7, 16, 'FFD49B'))
+        # Outer puffy botanical hedges peeking nicely through the slats
+        z = z0 + 3.0
+        idx = 0
+        while z < z1 - 2.0:
+            ball('Hedge', x - inward * 1.9, 2.5 + .4 * sin(idx), z, 3.4, 4.6 + .6 * cos(idx), 4.2,
+                 leaves[idx % 4], solid=True)
+            if idx % 3 == 0:
+                ball('Bloom', x - inward * 1.2, 4.6, z + .5, .75, .75, .75, [red, yellow, cream][idx % 3])
+            z += 3.8
+            idx += 1
+        # Decorative M Bloc side alley gate (closed, framed in cobalt & oak)
+        gz = 18.0
+        box('Gate frame top', x + inward * .22, 10.2, gz, 1.4, .7, 9.6, blue, solid=True)
+        for s in (-1, 1):
+            post('Gate post', x + inward * .22, 5.4, gz + s * 4.6, 10.8, 1.05, blue, solid=True)
+        sign('M BLOC ALLEY' if x < 0 else 'VIDLY COMPOUND', x + inward * .96, 10.2, gz, 8.2, 1.05,
+             white, blue, yaw=90 if x < 0 else -90)
+        for s in (-1, 1):
+            pot(x + inward * 2.2, 0, gz + s * 5.6, .95)
+
+    def fence_run_x(z, x0, x1):
+        length = x1 - x0
+        xc = (x0 + x1) / 2
+        box('South plinth', xc, .5, z, length, 1.0, 1.65, clay, solid=True)
+        box('South wall', xc, 2.6, z, length, 3.2, 1.6, cream, solid=True, mat='Plaster')
+        box('South coping', xc, 4.3, z, length, .28, 1.85, oak, solid=True)
+        box('Acoustic glass', xc, 7.85, z, length, 7.1, .32, 'C5E2E6', solid=True, alpha=.55)
+        box('Pergola beam', xc, 11.6, z, length + 1.2, .78, 1.9, oak, solid=True)
+        box('Mid rail', xc, 7.9, z, length, .28, .95, ink, solid=True)
+        x = x0 + 1.4
+        while x < x1 - .6:
+            box('Wood slat', x, 7.85, z, .44, 7.0, .68, wood, solid=True)
+            x += 2.8
+        steps = max(2, int(round(length / 16.5)))
+        for i in range(steps + 1):
+            px = x0 + i * length / steps
+            post('Boulevard pier', px, 6.0, z, 12.0, 2.1, white, solid=True, mat='Plaster')
+            post('Pier cap', px, 12.18, z, .38, 2.38, clay, solid=True)
+            if i % 2 == 1 and abs(px - 20) > 10 and abs(px - (-24)) > 8:
+                ball('Boulevard lantern', px, 12.85, z, 1.05, 1.05, 1.05, glow, mat='Neon',
+                     light=(.75, 18, 'FFD49B'))
+        # Lush puffy park hedges along the outer (+Z) boulevard edge
+        x = x0 + 3.0
+        idx = 0
+        while x < x1 - 2.0:
+            ball('Park hedge', x, 2.6 + .35 * sin(idx), z + 2.2, 4.4, 4.8 + .7 * cos(idx), 3.6,
+                 leaves[idx % 4], solid=True)
+            x += 3.9
+            idx += 1
+
+    # 1. North Courtyard: joins the two existing 20-stud terracotta murals behind the agency
+    group('10 Boundaries/North Courtyard')
+    box('Courtyard plinth', 0, .6, -24, 71, 1.2, 1.7, clay, solid=True)
+    box('Courtyard wall', 0, 6.4, -24, 71, 10.4, 1.6, cream, solid=True, mat='Plaster')
+    box('Courtyard coping', 0, 11.75, -24, 71.5, .42, 1.95, oak, solid=True)
+    for x in range(-32, 33, 4):
+        box('Courtyard slat', x, 6.4, -23.1, .52, 10.2, .32, wood, solid=True)
+    for i, x in enumerate(range(-30, 31, 5)):
+        ball('Courtyard hedge', x, 12.6, -24.1, 4.6, 2.4 + .45 * sin(i), 2.8, leaves[i % 4])
+
+    # 2. West & East Compound Perimeter Walls (z = -24 to 58.5)
+    group('10 Boundaries/West Compound')
+    fence_run_z('West', -74, -24, 58.5)
+    group('10 Boundaries/East Compound')
+    fence_run_z('East', 74, -24, 58.5)
+
+    # 3. Street Gates: Blok M Pedestrian Zone archways blocking both ends of the asphalt street
+    group('10 Boundaries/Street Gates')
+    for x in (-74, 74):
+        inward = 1 if x < 0 else -1
+        yaw = 90 if x < 0 else -90
+        for pz in (59.2, 80.5):
+            post('Gate tower', x, 7.25, pz, 14.5, 2.6, white, solid=True, mat='Plaster')
+            post('Tower base', x, 1.2, pz, 2.4, 2.9, blue, solid=True)
+            post('Tower cap', x, 14.75, pz, .55, 2.95, yellow, solid=True)
+        # Overhead pedestrian zone arch beam
+        rounded('Gate arch', x, 13.6, 69.85, 2.2, 2.4, 23.8, .55, blue, True)
+        box('Arch stripe', x + inward * .98, 12.65, 69.85, .28, .42, 21.6, yellow)
+        sign('BLOK M PEDESTRIAN', x + inward * 1.16, 13.65, 69.85, 18.2, 1.55, white, blue, yaw=yaw)
+        # Closed wood-slat & visible frosted-acrylic street barrier (11.4 studs solid)
+        box('Barrier glass', x, 5.7, 69.85, .36, 11.4, 21.3, 'C5E2E6', solid=True, alpha=.45)
+        box('Barrier base', x, 1.4, 69.85, 1.5, 2.8, 21.3, cream, solid=True, mat='Plaster')
+        box('Barrier rail', x, 6.2, 69.85, 1.1, .55, 21.3, blue, solid=True)
+        box('Barrier top', x, 11.2, 69.85, 1.35, .65, 21.3, yellow, solid=True)
+        for j in range(9):
+            sz = 61.1 + j * 2.18
+            box('Gate slat', x, 6.9, sz, .72, 8.6, .48, oak, solid=True)
+        # Cute chibi striped road bollards + chunky planters on the street side
+        for j in range(5):
+            bz = 62.0 + j * 3.9
+            post('Bollard', x + inward * 2.3, 1.5, bz, 3.0, .95, red, solid=True)
+            post('Bollard stripe', x + inward * 2.3, 1.95, bz, .55, 1.0, white)
+            ball('Bollard cap', x + inward * 2.3, 3.0, bz, .98, .65, .98, red)
+        for pz in (60.6, 79.1):
+            rounded('Gate planter', x + inward * 2.8, 1.1, pz, 2.6, 2.2, 2.8, .45, clay, True)
+            ball('Gate shrub', x + inward * 2.8, 2.9, pz, 3.0, 2.6, 3.0, leaves[1 if pz < 70 else 2], solid=True)
+
+    # 4. South Boulevard Park Wall & Promenade (z = 80.5, behind the asphalt street)
+    group('10 Boundaries/South Boulevard')
+    box('South sidewalk', 0, -.56, 84.5, 194, 1.0, 9.0, 'E3CEB6', solid=True)
+    fence_run_x(80.5, -74, 74)
+    for i, tx in enumerate((-56, -40, -4, 42, 58)):
+        mesh('tree', tx, .05, 90.0, 16, 20, 15, i * 47)
+
+    # 5. Hero Feature: Halte Blok M (chibi bus shelter facing -Z toward the agency)
+    group('10 Boundaries/Halte Blok M')
+    hx, hz = 20.0, 77.6
+    rounded('Shelter floor', hx, .22, hz, 16.4, .44, 5.2, .6, cream, True)
+    for s in (-1, 1):
+        post('Shelter post', hx + s * 7.2, 5.5, hz - 1.9, 10.6, .75, blue, solid=True)
+        post('Shelter rear post', hx + s * 7.2, 6.8, hz + 2.1, 13.2, .85, blue, solid=True)
+    # Chunky blue & yellow scalloped shelter canopy + tall rear trellis screen (anti-parkour)
+    rounded('Shelter roof', hx, 11.2, hz, 17.6, 1.1, 6.4, .55, blue, True)
+    box('Shelter backstop', hx, 13.8, 80.5, 18.2, 4.8, 1.2, wood, solid=True)
+    box('Shelter rear cap', hx, 16.3, 80.5, 18.6, .5, 1.6, oak, solid=True)
+    for i in range(11):
+        ball('Shelter scallop', hx - 7.5 + i * 1.5, 10.62, hz - 3.05, 1.55, 1.1, .65, yellow if i % 2 else blue)
+    sign('HALTE BLOK M', hx, 11.25, hz - 3.24, 10.6, .88, white, blue, yaw=180)
+    # Bench & glowing route map inside shelter
+    mesh('bench', hx - 1.8, .44, hz + .5, 8.6, 3.3, 2.6, 0)
+    box('Shelter seat', hx - 1.8, 1.95, hz + .5, 8.0, .35, 1.8, blue, solid=True, cls='Seat', alpha=1)
+    box('Route board', hx + 4.8, 4.6, hz + 1.95, 3.6, 4.2, .24, white, solid=True)
+    sign('BLOK M - SCBD', hx + 4.8, 6.1, hz + 1.8, 3.2, .62, white, blue, yaw=180)
+    box('Map accent', hx + 4.8, 4.1, hz + 1.81, 2.8, 2.2, .06, mint)
+    box('Shelter lamp', hx, 10.55, hz, 8.0, .18, .46, glow, mat='Neon', light=(.9, 18, 'FFE2AE'))
+
+    # 6. Hero Feature: Blok M Indie Zine Kiosk Facade (facing -Z toward the agency)
+    group('10 Boundaries/Blok M Zine Kiosk')
+    kx, kz = -24.0, 77.9
+    rounded('Kiosk body', kx, 6.4, kz + .9, 13.4, 12.8, 3.6, .55, clay, True)
+    rounded('Kiosk roof', kx, 13.6, kz + .6, 14.6, 1.8, 4.8, .75, red, True)
+    rounded('Kiosk ridge', kx, 14.8, kz + .8, 13.2, 1.1, 3.0, .5, yellow, True)
+    box('Kiosk counter', kx, 2.0, kz - .95, 12.6, 3.8, .65, cream, solid=True, mat='Plaster')
+    box('Kiosk sill', kx, 3.98, kz - 1.0, 13.0, .32, .85, oak, solid=True)
+    box('Display back', kx, 6.3, kz - .94, 10.6, 4.2, .12, 'FFF3DC')
+    glass(kx, 6.3, kz - 1.24, 10.6, 4.2, .12, alpha=.68)
+    for i in range(9):
+        box('Zine', kx - 4.4 + i * 1.1, 5.3 + (i % 2) * 1.5, kz - 1.08, .75, 1.1, .16,
+            [red, blue, yellow, violet, mint][i % 5])
+    # Scalloped red & cream mini kiosk awning
+    box('Kiosk awning', kx, 9.15, kz - 1.8, 13.6, .65, 2.6, red, angle=(0, -14))
+    for i in range(9):
+        ball('Kiosk scallop', kx - 5.6 + i * 1.4, 8.65, kz - 3.05, 1.45, 1.0, .6, cream if i % 2 else red)
+    sign('BLOK M ZINE', kx, 11.2, kz - .95, 9.2, 1.05, white, dark, yaw=180)
+    box('Kiosk glow', kx, 8.15, kz - .7, 8.8, .18, .3, glow, mat='Neon', light=(.75, 15, 'FFDCA8'))
+
 shell()
 cafe()
 studio()
 lounge()
 frontage()
 district()
+boundaries()
 
 if __name__ == '__main__':
     (OUT/'vidly.json').write_text(json.dumps(parts,separators=(',',':')),encoding='utf8')
