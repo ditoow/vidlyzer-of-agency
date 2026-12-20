@@ -106,7 +106,7 @@ def pendant(x,y,z,c):
     post('Socket',x,y+.42,z,.63,.49,ink)
     ball('Bell',x,y,z,2.15,1.22,2.15,c)
     post('Shade',x,y-.26,z,.2,2.38,c)
-    post('Diffuser',x,y-.625,z,.07,1.47,glow,mat='Neon',light=(.62,15,'FFD8A1'))
+    post('Diffuser',x,y-.625,z,.07,1.47,'FFDA9E',mat='Neon',light=(3.0,26,'FFBE74'))
 
 
 def shell():
@@ -156,7 +156,7 @@ def shell():
                 box('Clamp',x,y-.74,z,.51,1.16,.13,ink)
         for x in (-17,1,15):
             for z in (-11,9):
-                box('Strip',x,y-.84,z,8,.15,.48,glow,mat='Neon',light=(.55,20,'FFEAD2'))
+                box('Strip',x,y-.84,z,8,.15,.48,'FFDFB0',mat='Neon',light=(.32,16,'FFD6A2'))
     group('01 Structure/Sunflower stairs')
     for i in range(30):
         z=10-(i+.5)*26/30
@@ -180,7 +180,7 @@ def sharing(path,x,y,z):
     rounded('Community table',x,y+2.72,z,22,.48,5.8,.78,oak,True)
     for j in (-1,1):
         box('Trestle',x+j*8,y+1.27,z,.52,2.54,4.46,wood,solid=True)
-        mesh('lamp',x+j*6,y+2.96,z,1.46,1.84,1.46)
+        box('lamp',x+j*6,y+2.96+.92,z,1.46,1.84,1.46,white,shape='Mesh',light=(1.35,13,'FFB666'))
     for i in range(-2,3):
         u=x+i*4.2
         for s in (-1,1):
@@ -283,7 +283,7 @@ def desk(i,x,z,window=False):
     rod('Anglepoise',(x-2.6,19,z-.61),(x-2.84,20.5,z-.61),.1,ink)
     rod('Anglepoise',(x-2.84,20.5,z-.61),(x-2.24,21.19,z-.61),.1,ink)
     ball('Shade',x-2.22,21.08,z-.61,.87,.68,.87,c)
-    post('Lamp',x-2.22,20.89,z-.61,.1,.81,glow,mat='Neon')
+    post('Lamp',x-2.22,20.89,z-.61,.1,.81,'FFDA9E',mat='Neon',light=(.85,10,'FFC278'))
     if i%2:
         pot(x+2.53,18.92,z-.54,.35,cream)
     else:
@@ -362,8 +362,8 @@ def lounge():
     global offset
     group('09 Lounge/Reading platform')
     rounded('Stage',20.6,19.31,13.73,20.5,.62,14.54,.61,oak,True)
-    box('Underlight',20.6,19.19,6.42,19.32,.13,.09,glow,mat='Neon')
-    box('Underlight',10.31,19.19,13.7,.09,.13,13.4,glow,mat='Neon')
+    box('Underlight',20.6,19.19,6.42,19.32,.13,.09,'FFCE86',mat='Neon',light=(.95,12,'FFB25C'))
+    box('Underlight',10.31,19.19,13.7,.09,.13,13.4,'FFCE86',mat='Neon',light=(.95,12,'FFB25C'))
     y=19.62
     group('09 Lounge/Book portals')
     # Circular cutout and walk-through arch are open throughout the shelf depth.
@@ -408,7 +408,7 @@ def lounge():
     box('Track',20.5,36.3,11,18,.28,.34,ink)
     for x in (13,20,27):
         post('Spotlight',x,35.81,11,.84,.82,dark)
-        post('Spot lens',x,35.36,11,.08,.74,glow,mat='Neon',light=(2,19,'FFDFAB'))
+        post('Spot lens',x,35.36,11,.08,.74,'FFE0A8',mat='Neon',light=(3.4,23,'FFC27A'))
     ball('Convex mirror rim',29.67,29.1,9.13,3.13,3.13,.62,ink)
     ball('Convex mirror',29.67,29.1,9.32,2.88,2.88,.76,'BBCDD8',mat='Metal')
     group('09 Lounge/Book club')
@@ -436,7 +436,7 @@ def lounge():
         box('Sliding door',x,20.26,5.73,3.8,1.94,.07,wood)
         ball('Knob',x+1.15,20.28,5.85,.22,.22,.22,cream)
     box('TV',-2,24.76,4.52,10.6,6.53,.42,dark,solid=True)
-    box('Screen',-2,24.76,4.77,10.13,6,.13,'5843B8',mat='Neon',light=(.38,11,'DDAAFF'))
+    box('Screen',-2,24.76,4.77,10.13,6,.13,'5843B8',mat='Neon',light=(.9,16,'9C78FF'))
     ball('Sunset',-2,25.38,4.86,3.46,3.46,.08,'FFAB59',mat='Neon')
     for i in range(19):
         h=1.13+1.44*(.5+.5*sin(i*4.4))
@@ -451,7 +451,7 @@ def lounge():
         if i:
             box('Sofa seat',-2+i*1.55,20.56,17.12,2.61,.27,2.39,red,alpha=1,solid=True,cls='Seat')
     pot(-10.5,19,4.8,1.03)
-    mesh('lamp',4,21.43,4.5,1.56,2,1.56)
+    box('lamp',4,21.43+1.0,4.5,1.56,2,1.56,white,shape='Mesh',light=(1.35,13,'FFB666'))
 
 def frontage():
     group('05 Facade/Canopy')
@@ -512,7 +512,8 @@ def frontage():
             a,b=cable(i/11),cable((i+1)/11)
             rod('Cable',a,b,.083,ink)
             post('Socket',*b,.41,.19,ink)
-            ball('Festoon',b[0],b[1]-.36,b[2],.56,.6,.56,glow,mat='Neon')
+            ball('Festoon',b[0],b[1]-.36,b[2],.56,.6,.56,'FFD694',mat='Neon',
+                 light=(.85,13,'FFB866') if i%2==0 else ())
     for x,z in [(-29,43),(-13,41),(15,42),(29,43),(2,24),(17,24),(-28,24)]:
         pot(x,.15,z,1.28)
     for i in (-1,1):
@@ -544,7 +545,7 @@ def district():
     for x in (-33,26,-59,53):
         mesh('streetlamp',x,0,52,2.6,13,2.6)
         sign('BLOK M',x,7.29,52.4,4,1.27,white,blue)
-        ball('Glow',x,11.84,52,.38,.38,.38,glow,alpha=1,light=(1.3,17,'FFCC94'))
+        ball('Glow',x,11.84,52,.38,.38,.38,glow,alpha=1,light=(1.75,22,'FFB86A'))
     rounded('Pond',-41,.14,19,13,.43,13,2,cream,True)
     rounded('Water',-41,.39,19,12,.11,12,2,'75CBCD')
     for i in range(9):

@@ -64,10 +64,11 @@ local function selectMood(name)
     gui:SetAttribute("Mood", name)
 end
 
+local labels = {Pagi = "Pagi", Sore = "Senja", Hujan = "Hujan"}
 for i, name in {"Pagi", "Sore", "Hujan"} do
     local b = Instance.new("TextButton")
     b.Name = name
-    b.Text = name
+    b.Text = labels[name]
     b.FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Bold)
     b.TextSize = 14
     b.Position = UDim2.fromOffset(5 + (i-1)*72, 5)
