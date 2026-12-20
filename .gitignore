@@ -1,0 +1,15 @@
+# Roblox Studio place/model files are usually exported artifacts.
+*.rbxl
+*.rbxlx
+*.rbxm
+*.rbxmx
+
+# Tool and package outputs
+/Packages/
+/pesde-sources/
+/target/
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/
