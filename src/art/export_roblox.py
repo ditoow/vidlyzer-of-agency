@@ -186,7 +186,8 @@ shared=item(item(xml,'ReplicatedStorage','ReplicatedStorage'),'Folder','Shared')
 starter=item(item(xml,'StarterPlayer','StarterPlayer'),'StarterPlayerScripts','StarterPlayerScripts')
 client=item(starter,'Folder','Client')
 for folder,cls,name,path in [(shared,'ModuleScript','VidlyMoods','shared/VidlyMoods.luau'),
-                             (client,'LocalScript','VidlySky','client/VidlySky.client.luau')]:
+                             (client,'LocalScript','VidlySky','client/VidlySky.client.luau'),
+                             (client,'LocalScript','VidlyBarista','client/VidlyBarista.client.luau')]:
     source=(Path(__file__).resolve().parents[1]/path).read_text(encoding='utf8')
     prop(item(folder,cls,name),'ProtectedString','Source',source)
 ET.ElementTree(xml).write(OUT/'VidlyAgency.rbxlx',encoding='utf-8')
