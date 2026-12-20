@@ -57,6 +57,14 @@ local function selectMood(name)
         drops.Enabled = name == "Hujan"
         if not drops.Enabled then drops:Clear() end
     end
+    local fx = world:FindFirstChild("01 Structure") and world["01 Structure"]:FindFirstChild("AtmosphereFX")
+    if fx then
+        for _, d in fx:GetDescendants() do
+            if d:IsA("Beam") then
+                d.Enabled = name ~= "Hujan"
+            end
+        end
+    end
     for key, button in buttons do
         button.BackgroundTransparency = if key == name then 0 else 1
         button.TextColor3 = if key == name then panel.BackgroundColor3 else Color3.fromRGB(255, 245, 231)

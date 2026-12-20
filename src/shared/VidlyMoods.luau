@@ -40,39 +40,48 @@ local presets = {
         dofFar = 0.14,
     },
     Sore = {
-        -- Warm Orange Sunset (Senja Hangat): luminous golden-orange sky, soft shadows, cozy warm interior
-        time = 17.30,
+        -- Hyper-Realistic Warm Orange Sunset (Senja Hangat): photorealistic skybox + IBL + crisp-soft shadows
+        time = 17.28,
         lat = 18,
-        sun = 2.45,
-        softness = 0.60,
-        ambient = rgb(118, 92, 84),
-        sky = rgb(164, 128, 114),
-        shiftTop = rgb(255, 190, 126),
-        shiftBot = rgb(146, 108, 104),
-        exposure = 0.04,
-        diffuse = 0.56,
-        specular = 0.62,
-        airDensity = 0.30,
-        airOffset = 0.14,
-        airColor = rgb(255, 196, 146),
-        airDecay = rgb(224, 142, 118),
-        airGlare = 0.55,
-        haze = 1.85,
-        cloudCover = 0.52,
-        cloudDensity = 0.42,
-        cloudColor = rgb(255, 208, 162),
-        tint = rgb(255, 240, 220),
-        ccBright = 0.02,
-        contrast = 0.06,
-        sat = 0.08,
-        bloomInt = 0.30,
-        bloomSize = 32,
-        bloomThr = 1.25,
-        rays = 0.14,
-        raySpread = 0.88,
-        dofDist = 46,
-        dofRad = 68,
+        sun = 2.65,
+        softness = 0.34,
+        ambient = rgb(94, 74, 68),
+        sky = rgb(138, 106, 94),
+        shiftTop = rgb(255, 186, 120),
+        shiftBot = rgb(136, 98, 92),
+        exposure = 0.02,
+        diffuse = 0.78,
+        specular = 0.85,
+        airDensity = 0.31,
+        airOffset = 0.16,
+        airColor = rgb(255, 194, 144),
+        airDecay = rgb(216, 134, 108),
+        airGlare = 0.62,
+        haze = 2.0,
+        cloudCover = 0.62,
+        cloudDensity = 0.64,
+        cloudColor = rgb(255, 204, 158),
+        tint = rgb(255, 240, 222),
+        ccBright = 0.01,
+        contrast = 0.09,
+        sat = 0.06,
+        bloomInt = 0.34,
+        bloomSize = 34,
+        bloomThr = 1.28,
+        rays = 0.20,
+        raySpread = 0.90,
+        dofDist = 48,
+        dofRad = 72,
         dofFar = 0.16,
+        sunSize = 18,
+        skybox = {
+            Bk = "rbxassetid://653719502",
+            Dn = "rbxassetid://653718790",
+            Ft = "rbxassetid://653719067",
+            Lf = "rbxassetid://653719190",
+            Rt = "rbxassetid://653718931",
+            Up = "rbxassetid://653719321",
+        },
     },
     Hujan = {
         -- Malam Hujan Lo-Fi: deep cozy twilight-indigo night with glowing warm sanctuary pools
@@ -140,6 +149,18 @@ local function apply(name)
     Lighting.ExposureCompensation = mood.exposure
     Lighting.EnvironmentDiffuseScale = mood.diffuse
     Lighting.EnvironmentSpecularScale = mood.specular
+
+    local sky = effect("Sky")
+    if mood.skybox then
+        sky.SkyboxBk = mood.skybox.Bk
+        sky.SkyboxDn = mood.skybox.Dn
+        sky.SkyboxFt = mood.skybox.Ft
+        sky.SkyboxLf = mood.skybox.Lf
+        sky.SkyboxRt = mood.skybox.Rt
+        sky.SkyboxUp = mood.skybox.Up
+        sky.SunAngularSize = mood.sunSize or 18
+        sky.CelestialBodiesShown = true
+    end
 
     local air = effect("Atmosphere")
     air.Density = mood.airDensity
