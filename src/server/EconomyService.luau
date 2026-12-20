@@ -21,13 +21,15 @@ local LOCK_RETRY_DELAY = 3
 local MAX_LOCK_WAITS = 8 -- setelah ini kunci dianggap milik server yang mati dan diambil alih
 local SHUTDOWN_TIMEOUT = 28
 
-type SavedData = { Balance: number, LockId: string? }
+type SavedData = { Balance: number, LockId: string?, Playtime: number? }
 
 type Session = {
 	player: Player,
 	key: string,
 	lockId: string,
 	balance: number,
+	playtimeBase: number, -- detik bermain yang sudah tersimpan sebelum sesi ini
+	joinedAt: number, -- os.clock() saat data selesai dimuat
 	status: Rupiah.Status,
 	ownsLock: boolean,
 	saving: boolean,
@@ -53,6 +55,14 @@ local function isValidBalance(value: unknown): boolean
 	return type(value) == "number" and value >= 0 and value <= MAX_BALANCE and value % 1 == 0
 end
 
+local function isValidPlaytime(value: unknown): boolean
+	return type(value) == "number" and value >= 0 and value < 1e10
+end
+
+local function sessionSeconds(session: Session): number
+	return os.clock() - session.joinedAt
+end
+
 local function assertValidAmount(amount: number)
 	assert(isValidBalance(amount) and amount > 0, "Nominal Rupiah harus bilangan bulat positif")
 end
@@ -74,13 +84,15 @@ local function setStatus(session: Session, status: Rupiah.Status)
 	session.player:SetAttribute(Rupiah.STATUS_ATTRIBUTE, status)
 end
 
--- Mengambil saldo sekaligus mengunci data. Mengembalikan nil kalau gagal atau pemain keluar.
-local function loadBalance(session: Session): number?
+-- Mengambil saldo dan total waktu bermain sekaligus mengunci data.
+-- Mengembalikan nil kalau gagal atau pemain keluar.
+local function loadBalance(session: Session): (number?, number)
 	local failures = 0
 	local lockWaits = 0
 
 	while not session.closing do
 		local balance: number? = nil
+		local playtime = 0
 		local corrupt = false
 
 		local ok, err = pcall(function()
@@ -100,6 +112,7 @@ local function loadBalance(session: Session): number?
 				end
 
 				balance = data.Balance
+				playtime = if isValidPlaytime(data.Playtime) then data.Playtime :: number else 0
 				data.LockId = session.lockId
 				return data, { session.player.UserId }
 			end)
@@ -109,22 +122,22 @@ local function loadBalance(session: Session): number?
 			failures += 1
 			warn(`[Economy] Gagal memuat {session.key} ({failures}/{MAX_ATTEMPTS}): {err}`)
 			if failures >= MAX_ATTEMPTS then
-				return nil
+				return nil, 0
 			end
 			backoff(failures)
 		elseif corrupt then
 			warn(`[Economy] Data {session.key} tidak valid dan dibiarkan apa adanya`)
-			return nil
+			return nil, 0
 		elseif balance then
 			session.ownsLock = true
-			return balance
+			return balance, playtime
 		else
 			lockWaits += 1
 			task.wait(LOCK_RETRY_DELAY)
 		end
 	end
 
-	return nil
+	return nil, 0
 end
 
 local function save(session: Session, release: boolean)
@@ -146,6 +159,7 @@ local function save(session: Session, release: boolean)
 					return nil
 				end
 				stored.Balance = session.balance
+				stored.Playtime = math.floor(session.playtimeBase + sessionSeconds(session))
 				stored.LockId = if release then nil else session.lockId
 				return stored, { session.player.UserId }
 			end)
@@ -209,6 +223,8 @@ function EconomyService.openSession(player: Player): boolean
 		key = `User_{player.UserId}`,
 		lockId = HttpService:GenerateGUID(false),
 		balance = 0,
+		playtimeBase = 0,
+		joinedAt = os.clock(),
 		status = "Loading",
 		ownsLock = false,
 		saving = false,
@@ -218,7 +234,9 @@ function EconomyService.openSession(player: Player): boolean
 	sessions[player] = session
 	setStatus(session, "Loading")
 
-	local balance = loadBalance(session)
+	local balance, playtime = loadBalance(session)
+	session.playtimeBase = playtime
+	session.joinedAt = os.clock()
 
 	if session.closing then
 		if balance then
@@ -276,6 +294,16 @@ end
 function EconomyService.getBalance(player: Player): number?
 	local session = getActiveSession(player)
 	return if session then session.balance else nil
+end
+
+-- Total detik bermain (semua sesi) dan detik sesi ini; nil selama data belum dimuat.
+function EconomyService.getPlaytime(player: Player): (number?, number?)
+	local session = getActiveSession(player)
+	if not session then
+		return nil, nil
+	end
+	local current = sessionSeconds(session)
+	return session.playtimeBase + current, current
 end
 
 -- false kalau saldo belum dimuat atau pemain sudah keluar.
