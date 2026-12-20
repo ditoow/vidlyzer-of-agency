@@ -99,12 +99,81 @@ def chair(x,y,z,yaw,c,office=False):
     if not office:
         mesh('chair',x,y,z,2.1,3.5,2.35,yaw)
         return
+    # QUIGON PC ergonomic office chair (preserves existing chair color c on seat cushion & foam headrest)
     a=radians(yaw)
-    ball('Swivel seat',x,y+1.53,z,2.56,.67,2.52,c,mat='Fabric')
-    ball('Backrest',x+sin(a),y+2.63,z+cos(a),2.55,2.64,.72,c,angle=(yaw,-9),mat='Fabric')
-    post('Swivel',x,y+.72,z,1.35,.34,ink)
-    for angle in (0,60,120):
-        box('Caster base',x,y+.17,z,2.15,.23,.22,ink,angle=(angle,))
+    ca,sa=cos(a),sin(a)
+    charcoal,wheel_c,piston_c='222428','181A1E','2E3138'
+    frame_g,mesh_g,lumbar_d,silver,arm_p='C8CCD2','D9DDE3','2A2D33','D8DCE2','27292F'
+    def pt(lx,ly,lz):
+        return (x+lx*ca+lz*sa, y+ly, z-lx*sa+lz*ca)
+    def lbox(name,lx,ly,lz,w,h,d,col,pitch=0,roll=0,**opts):
+        wx,wy,wz=pt(lx,ly,lz)
+        box(name,wx,wy,wz,w,h,d,col,angle=(yaw,pitch,roll),**opts)
+    def lball(name,lx,ly,lz,w,h,d,col,pitch=0,**opts):
+        wx,wy,wz=pt(lx,ly,lz)
+        box(name,wx,wy,wz,w,h,d,col,angle=(yaw,pitch),shape='Ball',**opts)
+    def lrod(name,p0,p1,r,col,flat=False,**opts):
+        rod(name,pt(*p0),pt(*p1),r,col,flat=flat,**opts)
+    # 1. 5-star caster wheelbase & dual wheels
+    post('BaseHub',*pt(0,.36,0),.30,.34,charcoal)
+    for k in range(5):
+        ang=radians(k*72+180)
+        dx,dz=sin(ang),cos(ang)
+        lrod('StarLeg',(dx*.12,.36,dz*.12),(dx*1.00,.22,dz*1.00),.11,charcoal,True)
+        post('CasterSocket',*pt(dx*1.00,.19,dz*1.00),.13,.15,charcoal)
+        lball('CasterWheel',dx*1.00,.105,dz*1.00,.18,.21,.21,wheel_c)
+    # 2. Pneumatic gas lift, tilt mechanism & right adjustment lever
+    post('GasSleeve',*pt(0,.72,0),.58,.22,wheel_c)
+    post('GasPiston',*pt(0,1.04,0),.36,.15,piston_c,mat='Metal')
+    lbox('TiltMech',0,1.27,.06,.68,.22,.84,charcoal)
+    post('TensionKnob',*pt(0,1.12,-.22),.22,.20,wheel_c)
+    lrod('LeverRod',(.28,1.24,.08),(.76,1.14,.18),.045,wheel_c)
+    lbox('LeverPaddle',.84,1.13,.20,.24,.045,.13,wheel_c)
+    # 3. Dark under-seat pan & contoured upholstered seat cushion (color c)
+    lbox('SeatPan',0,1.40,.02,1.78,.12,1.68,charcoal)
+    lbox('SeatCushion',0,1.54,-.02,1.70,.23,1.58,c,mat='Fabric')
+    lrod('SeatFrontRoll',(-.83,1.52,-.80),(.83,1.52,-.80),.23,c,mat='Fabric')
+    lrod('SeatBackRoll',(-.83,1.54,.76),(.83,1.54,.76),.22,c,mat='Fabric')
+    lrod('SeatBolsterL',(-.84,1.55,-.78),(-.84,1.55,.74),.23,c,mat='Fabric')
+    lrod('SeatBolsterR',(.84,1.55,-.78),(.84,1.55,.74),.23,c,mat='Fabric')
+    for sx in (-.83,.83):
+        for sz in (-.79,.75):
+            lball('SeatCorner',sx,1.535,sz,.23,.23,.23,c,mat='Fabric')
+    lball('SeatCrown',0,1.61,-.04,1.78,.17,1.68,c,mat='Fabric')
+    # 4. Rear spine bracket
+    lrod('SpineLower',(0,1.32,.42),(0,1.46,.88),.16,charcoal,True)
+    lrod('SpineUpper',(0,1.45,.88),(0,1.98,.94),.15,charcoal,True)
+    # 5. Reclined light-grey tapered frame & breathable translucent mesh backrest
+    tilt=radians(9.5)
+    ct,st=cos(tilt),sin(tilt)
+    def bp(bx,by,bz):
+        return (bx, 1.60+by*ct-bz*st, .84+by*st+bz*ct)
+    hback,wbot,wtop=2.02,.81,.68
+    for s in (-1,1):
+        lrod('FrameSide',bp(s*wbot,0,0),bp(s*wtop,hback,0),.12,frame_g,True)
+        lball('FrameCornerB',*bp(s*wbot,0,0),.13,.13,.12,frame_g)
+        lball('FrameCornerT',*bp(s*wtop,hback,0),.13,.13,.12,frame_g)
+    lrod('FrameBottom',bp(-wbot,0,0),bp(wbot,0,0),.12,frame_g,True)
+    lrod('FrameTop',bp(-wtop,hback,0),bp(wtop,hback,0),.12,frame_g,True)
+    lbox('BackMeshMain',*bp(0,hback*.5,0),wtop*2-.02,hback-.04,.035,mesh_g,pitch=-9.5,alpha=.24,mat='Fabric')
+    # 6. Adjustable dark lumbar support & silver slider behind lower mesh
+    lbox('LumbarPad',*bp(0,.68,.048),1.06,.42,.05,lumbar_d,pitch=-9.5)
+    lbox('LumbarRail',*bp(0,.70,.095),.22,.78,.065,charcoal,pitch=-9.5)
+    lbox('LumbarSlider',*bp(0,.70,.135),.085,.18,.03,'AEB4BD',pitch=-9.5)
+    # 7. Contoured foam headrest (color c) + dark rear shell
+    lbox('HeadrestShell',*bp(0,hback+.14,.075),1.08,.44,.065,lumbar_d,pitch=-5.5)
+    lbox('HeadrestBody',*bp(0,hback+.17,-.02),.96,.36,.18,c,pitch=-5.5,mat='Fabric')
+    lrod('HeadrestTopRoll',bp(-.48,hback+.35,-.02),bp(.48,hback+.35,-.02),.18,c,mat='Fabric')
+    lrod('HeadrestBotRoll',bp(-.48,hback-.01,-.02),bp(.48,hback-.01,-.02),.18,c,mat='Fabric')
+    lball('HeadrestCrown',*bp(0,hback+.17,-.03),1.12,.52,.22,c,pitch=-5.5,mat='Fabric')
+    # 8. Black T-shaped adjustable armrests with silver collar trim (clears desk underside cleanly)
+    for s in (-1,1):
+        lrod('ArmMount',(s*.80,1.40,.06),(s*1.04,1.44,.06),.11,charcoal,True)
+        lrod('ArmPost',(s*1.04,1.44,.06),(s*1.04,2.14,-.02),.12,charcoal,True)
+        lbox('ArmSilverTrim',s*1.04,2.06,-.01,.125,.055,.155,silver,pitch=6,mat='Metal')
+        lbox('ArmPad',s*1.04,2.20,-.05,.24,.095,.68,arm_p)
+        post('ArmPadFront',*pt(s*1.04,2.20,-.39),.095,.24,arm_p)
+        post('ArmPadBack',*pt(s*1.04,2.20,.29),.095,.24,arm_p)
 
 def rounded(name,x,y,z,w,h,d,r,c,solid=False):
     box(name,x,y,z,w-2*r,h,d,c,solid=solid)
@@ -200,16 +269,16 @@ def shell():
     art(24,26.7,-21.3,1.27)
     sign('02   /   STUDIO',25,16,-21.27,10,1.63,ink,yellow)
 
-def sharing(path,x,y,z):
+def sharing(path,x,y,z,office=False):
     group(path)
     rounded('Community table',x,y+2.72,z,22,.48,5.8,.78,oak,True)
     for j in (-1,1):
         box('Trestle',x+j*8,y+1.27,z,.52,2.54,4.46,wood,solid=True)
-        box('lamp',x+j*6,y+2.96+.92,z,1.46,1.84,1.46,white,shape='Mesh',light=(1.35,13,'FFB666'))
+        box('lamp',x+j*6,y+2.96+.69,z,1.92,1.38,1.92,white,shape='Mesh',light=(1.05,13,'FF964A'))
     for i in range(-2,3):
         u=x+i*4.2
         for s in (-1,1):
-            chair(u,y,z+s*4,0 if s==1 else 180,red)
+            chair(u,y,z+s*4,0 if s==1 else 180,red,office=office)
             if (s+i)%3==0:
                 cup(u+1,y+2.96,z+1.7*s,white)
         if i%2==0:
@@ -359,7 +428,7 @@ def studio():
     for i,(x,z) in enumerate([(-27,0),(-18,0),(-27,8),(-18,8),(-27,19),(-18,19)]):
         desk(i+1,x,z,i>=4)
     offset=(0,0,0)
-    sharing('04 Studio/Team for 10',-2,19,-12)
+    sharing('04 Studio/Team for 10',-2,19,-12,office=True)
     pot(16,19,-17,1.29)
     pot(-12,19,17,1.21)
 
@@ -476,7 +545,7 @@ def lounge():
         if i:
             box('Sofa seat',-2+i*1.55,20.56,17.12,2.61,.27,2.39,red,alpha=1,solid=True,cls='Seat')
     pot(-10.5,19,4.8,1.03)
-    box('lamp',4,21.43+1.0,4.5,1.56,2,1.56,white,shape='Mesh',light=(1.35,13,'FFB666'))
+    box('lamp',4.18,21.43+.595,4.84,1.65,1.19,1.65,white,shape='Mesh',light=(1.05,13,'FF964A'))
 
 def frontage():
     group('05 Facade/Canopy')
