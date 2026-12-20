@@ -617,13 +617,12 @@ def frontage():
     dj_booth()
 
 def dj_booth():
-    # Outdoor folding wooden DJ booth ("RADHIMIZ MUZIKK") on SE terrace deck, warm-amber lighting only.
+    # Minimalist open folding wooden DJ stand ("RADHIMIZ MUZIKK") + small portable speakers, warm lighting only.
     group('03 Terrace/DJ Booth')
     bx,by,bz,yaw=25.5,.15,34.5,-58
     a=radians(yaw)
     ca,sa=cos(a),sin(a)
-    espresso,rug_m,rug_t='3A261E','8C583E','E8CBA8'
-    metal_d,chassis,platter,knob_c,silver,bronze='1F2126','1B1D22','2D3038','363A42','C4C9D0','C98A4E'
+    espresso,metal_d,chassis,platter,knob_c,silver,bronze='3A261E','1F2126','1B1D22','2D3038','363A42','C4C9D0','C98A4E'
     w_amber,w_gold,w_honey,w_deep,w_cream='FFBE68','FFD894','FFA24C','FF742E','FFE8B8'
     def pt(lx,ly,lz):
         return (bx+lx*ca+lz*sa, by+ly, bz-lx*sa+lz*ca)
@@ -634,114 +633,88 @@ def dj_booth():
         post(name,*pt(lx,ly,lz),h,dia,col,**opts)
     def lrod(name,p0,p1,r,col,flat=False,**opts):
         rod(name,pt(*p0),pt(*p1),r,col,flat=flat,**opts)
-    # 1. Warm stage rug
-    lbox('StageRugTrim',0,.025,.15,11.4,.05,6.8,rug_t,mat='Fabric')
-    lbox('StageRug',0,.04,.15,10.8,.04,6.2,rug_m,mat='Fabric')
-    # 2. Folding 3-panel oak & teak wood stand with black metal hinges
-    fz,bw,bh=.95,6.2,3.85
-    lbox('FrontBacking',0,bh*.5,fz,bw,bh,.18,teak,solid=True,mat='Wood')
-    for i in range(-7,8):
-        lbox('FrontSlat',i*.39,bh*.5,fz+.10,.32,bh-.36,.06,oak if i%2==0 else wood,mat='Wood')
-    lbox('FrontFrameTop',0,bh-.11,fz+.06,bw+.14,.22,.28,teak,solid=True,mat='Wood')
-    lbox('FrontFrameBot',0,.14,fz+.06,bw+.14,.24,.28,teak,solid=True,mat='Wood')
+    # 1. Slim open folding wooden table + compact hanging front nameplate ("RADHIMIZ MUZIKK")
+    tw,td,ty=5.6,2.15,3.04
+    lbox('TableFrame',0,ty,0,tw,.14,td,teak,solid=True,mat='Wood')
+    for i in range(-3,4):
+        lbox('TopSlat',0,ty+.06,i*.285,tw-.16,.05,.24,oak if i%2==0 else wood,mat='Wood')
+    lbox('FoldSeam',0,ty+.075,0,.04,.03,td-.12,metal_d,mat='Metal')
+    lx,lz=tw*.5-.16,td*.5-.14
     for sx in (-1,1):
-        lbox('FrontFrameSide',sx*(bw*.5-.07),bh*.5,fz+.06,.22,bh,.28,teak,solid=True,mat='Wood')
-    # Bold front signage: RADHIMIZ MUZIKK
-    lbox('SignFrame',0,2.30,fz+.15,5.48,1.56,.08,oak,mat='Wood')
-    wx,wy,wz=pt(0,2.44,fz+.19)
-    sign('RADHIMIZ MUZIKK',wx,wy,wz,5.26,.96,'FFF5DF',espresso,yaw=yaw,depth=.06)
-    wx,wy,wz=pt(0,1.76,fz+.19)
-    sign('OUTDOOR  SOUND  SYSTEM',wx,wy,wz,5.26,.38,w_amber,espresso,yaw=yaw,depth=.06)
-    lbox('BoothUnderGlow',0,.12,fz+.21,bw-.36,.08,.06,w_gold,mat='Neon',light=(.85,11,'FFB664'))
-    # Hinged folding side wings + 6 matte black metal hinges
-    ww=2.25
+        for sz in (-1,1):
+            lbox('FoldLeg',sx*lx,ty*.5,sz*lz,.13,ty,.13,teak,solid=True,mat='Wood')
+            lbox('LegFoot',sx*lx,.05,sz*lz,.15,.10,.15,chassis)
+        lbox('SideTieLow',sx*lx,.62,0,.10,.10,lz*2,teak,mat='Wood')
+        lrod('FoldBrace',(sx*lx,ty-.12,-lz+.1),(sx*lx,ty-.72,-lz+.75),.055,metal_d,mat='Metal')
+        lrod('FoldBraceF',(sx*lx,ty-.12,lz-.1),(sx*lx,ty-.72,lz-.75),.055,metal_d,mat='Metal')
+    lbox('BottomBar',0,.62,0,lx*2,.10,.10,teak,mat='Wood')
+    sy,sz=ty-.48,td*.5-.06
+    lbox('SignBoardFrame',0,sy,sz,4.85,.82,.08,oak,mat='Wood')
+    wx,wy,wz=pt(0,sy,sz+.03)
+    sign('RADHIMIZ MUZIKK',wx,wy,wz,4.68,.68,'FFF5DF',espresso,yaw=yaw,depth=.05)
+    # 2. 2-Deck DJ Controller (warm amber/gold LEDs only — no RGB)
+    topy=ty+.085
+    cx,cz=.28,-.08
+    lbox('ControllerBody',cx,topy+.09,cz,3.04,.18,1.42,chassis)
+    lbox('ControllerFace',cx,topy+.182,cz,2.92,.015,1.32,metal_d,mat='Metal')
     for sx in (-1,1):
-        wa=radians(sx*-82)
-        cwa,swa=cos(wa),sin(wa)
-        def wpt(ux,uy,uz):
-            ox=sx*(bw*.5)+(ux+sx*ww*.5)*cwa+uz*swa
-            oz=fz-(ux+sx*ww*.5)*swa+uz*cwa
-            return (ox,uy,oz)
-        wdy=sx*-82
-        lbox('WingPanel',*wpt(0,bh*.5,0),ww,bh,.16,wood,dyaw=wdy,solid=True,mat='Wood')
-        lbox('WingTop',*wpt(0,bh-.11,0),ww+.06,.22,.24,teak,dyaw=wdy,solid=True,mat='Wood')
-        lbox('WingBot',*wpt(0,.14,0),ww+.06,.24,.24,teak,dyaw=wdy,solid=True,mat='Wood')
-        lbox('WingEdge',*wpt(sx*(ww*.5-.09),bh*.5,0),.20,bh,.24,teak,dyaw=wdy,solid=True,mat='Wood')
-        lrod('WingBrace',wpt(-sx*ww*.42,.32,.11),wpt(sx*ww*.42,bh-.32,.11),.10,oak,True,mat='Wood')
-        lbox('WingUnderGlow',*wpt(0,.12,.13),ww-.26,.08,.05,w_gold,dyaw=wdy,mat='Neon')
-        for hy in (.68,1.92,3.16):
-            lpost('HingePin',sx*bw*.5,hy,fz+.08,.34,.09,metal_d,mat='Metal')
-            lbox('HingeLeafF',sx*(bw*.5-.12),hy,fz+.15,.22,.30,.04,metal_d,mat='Metal')
-            lbox('HingeLeafS',*wpt(-sx*(ww*.5-.12),hy,.12),.22,.30,.04,metal_d,dyaw=wdy,mat='Metal')
-    # Inner DJ tabletop, lower storage shelf, folding cross struts & warm desk task glow
-    ty=3.18
-    lbox('DJTabletop',0,ty,-.14,bw-.24,.18,2.02,oak,solid=True,mat='Wood')
-    lbox('LowerShelf',0,1.48,-.10,bw-.32,.12,1.72,wood,solid=True,mat='Wood')
-    for sx in (-2.55,2.55):
-        lrod('FoldStrutA',(sx,.25,-.95),(sx,ty-.10,.72),.12,teak,True,mat='Wood')
-        lrod('FoldStrutB',(sx,.25,.72),(sx,ty-.10,-.95),.12,teak,True,mat='Wood')
-    lbox('DeckTaskGlow',0,3.66,.78,4.2,.05,.05,w_cream,mat='Neon',light=(.75,7,'FFC67A'))
-    # 3. 2-Deck DJ Controller (warm amber/gold LEDs only — no RGB)
-    topy=ty+.09
-    cx,cz=.18,-.18
-    lbox('ControllerBody',cx,topy+.09,cz,3.16,.18,1.48,chassis)
-    lbox('ControllerFace',cx,topy+.182,cz,3.04,.015,1.38,metal_d,mat='Metal')
-    for sx in (-1,1):
-        jx=cx+sx*.96
-        lpost('JogRingGlow',jx,topy+.195,cz+.06,.035,.84,w_amber,mat='Neon')
-        lpost('JogPlatter',jx,topy+.22,cz+.06,.06,.76,platter,mat='Metal')
-        lpost('JogCap',jx,topy+.252,cz+.06,.018,.24,chassis)
-        lpost('JogCenterLED',jx,topy+.262,cz+.06,.01,.09,w_gold,mat='Neon')
+        jx=cx+sx*.92
+        lpost('JogRingGlow',jx,topy+.195,cz+.06,.035,.80,w_amber,mat='Neon')
+        lpost('JogPlatter',jx,topy+.22,cz+.06,.06,.72,platter,mat='Metal')
+        lpost('JogCap',jx,topy+.252,cz+.06,.018,.22,chassis)
+        lpost('JogCenterLED',jx,topy+.262,cz+.06,.01,.085,w_gold,mat='Neon')
         for row in range(2):
             for col_i in range(4):
-                lbox('PerfPad',jx-.30+col_i*.20,topy+.198,cz-.44-row*.15,.15,.028,.105,
+                lbox('PerfPad',jx-.285+col_i*.19,topy+.198,cz-.42-row*.145,.14,.028,.10,
                      w_honey if (row+col_i)%2==0 else w_gold,mat='Neon')
-        lpost('PlayBtn',jx-.44,topy+.198,cz-.26,.025,.09,w_gold,mat='Neon')
-        lpost('CueBtn',jx-.44,topy+.198,cz-.14,.025,.09,w_deep,mat='Neon')
-        lbox('TempoSlot',cx+sx*1.42,topy+.194,cz+.08,.04,.015,.58,chassis)
-        lbox('TempoCap',cx+sx*1.42,topy+.215,cz+.08+sx*.08,.10,.04,.07,silver)
-    lbox('CrossfaderSlot',cx,topy+.194,cz-.52,.56,.015,.04,chassis)
-    lbox('CrossfaderCap',cx-.04,topy+.22,cz-.52,.07,.05,.13,'FFF5DF')
-    for sx in (-.22,.22):
-        lbox('FaderSlot',cx+sx,topy+.194,cz-.18,.04,.015,.44,chassis)
-        lbox('FaderCap',cx+sx,topy+.22,cz-.12+sx*.25,.11,.05,.07,silver)
+        lpost('PlayBtn',jx-.42,topy+.198,cz-.25,.025,.085,w_gold,mat='Neon')
+        lpost('CueBtn',jx-.42,topy+.198,cz-.13,.025,.085,w_deep,mat='Neon')
+        lbox('TempoSlot',cx+sx*1.36,topy+.194,cz+.08,.04,.015,.56,chassis)
+        lbox('TempoCap',cx+sx*1.36,topy+.215,cz+.08+sx*.08,.10,.04,.07,silver)
+    lbox('CrossfaderSlot',cx,topy+.194,cz-.50,.54,.015,.04,chassis)
+    lbox('CrossfaderCap',cx-.04,topy+.22,cz-.50,.07,.05,.12,'FFF5DF')
+    for sx in (-.21,.21):
+        lbox('FaderSlot',cx+sx,topy+.194,cz-.17,.04,.015,.42,chassis)
+        lbox('FaderCap',cx+sx,topy+.22,cz-.12+sx*.24,.10,.05,.07,silver)
         for k in range(4):
-            kz=cz+.16+k*.145
-            lpost('EQKnob',cx+sx,topy+.225,kz,.08,.085,knob_c)
-            lpost('EQTip',cx+sx,topy+.268,kz,.012,.055,w_cream)
+            kz=cz+.15+k*.14
+            lpost('EQKnob',cx+sx,topy+.225,kz,.08,.08,knob_c)
+            lpost('EQTip',cx+sx,topy+.268,kz,.012,.05,w_cream)
     for vx in (-.055,.055):
         for b in range(6):
             vcol=w_cream if b<3 else (w_honey if b<5 else w_deep)
-            lbox('VUMeterBar',cx+vx,topy+.196,cz-.32+b*.075,.055,.018,.042,vcol,mat='Neon')
-    # 4. Angled Laptop Stand, Warm Waveform Laptop & DJ Headphones
-    lbox('StandBase',-2.05,topy+.025,.08,.92,.05,.84,platter,dyaw=-18,mat='Metal')
-    lbox('LaptopBase',-2.05,topy+.64,.06,1.36,.06,.94,silver,dyaw=-18,pitch=-14,mat='Metal')
-    lbox('LaptopLid',-1.92,topy+1.08,.48,1.36,.88,.05,silver,dyaw=-18,pitch=16,mat='Metal')
-    lbox('LaptopScreen',-1.91,topy+1.08,.45,1.26,.78,.02,espresso,dyaw=-18,pitch=16)
-    lbox('WaveGlowA',-1.91,topy+1.22,.43,1.08,.12,.015,w_gold,dyaw=-18,pitch=16,mat='Neon')
-    lbox('WaveGlowB',-1.91,topy+.96,.43,1.08,.11,.015,w_honey,dyaw=-18,pitch=16,mat='Neon')
-    for sx in (-.26,.26):
-        lpost('EarCup',2.28+sx,topy+.10,-.04,.16,.34,chassis)
-        lpost('EarTrim',2.28+sx,topy+.14,-.04,.04,.36,bronze,mat='Metal')
-    lrod('Headband',(2.02,topy+.14,-.24),(2.54,topy+.14,-.24),.08,metal_d,True)
-    # 5. Two Active PA Speakers on Tripods + Floor Audio Cables
-    for sx in (-1,1):
-        spkx,spkz,spdy=sx*4.55,.28,sx*-14
-        lpost('TripodPole',spkx,2.35,spkz,3.6,.14,metal_d,solid=True,mat='Metal')
-        lpost('TripodHub',spkx,1.38,spkz,.22,.26,chassis)
-        for k in range(3):
-            ka=radians(k*120+30)
-            fx,fz_l=spkx+sin(ka)*1.15,spkz+cos(ka)*1.15
-            lrod('TripodLeg',(spkx,1.38,spkz),(fx,.05,fz_l),.09,metal_d,mat='Metal')
-            lrod('TripodBrace',(spkx,.65,spkz),(spkx+sin(ka)*.64,.65,spkz+cos(ka)*.64),.06,platter,mat='Metal')
-        lbox('SpeakerCab',spkx,5.38,spkz,1.66,2.52,1.40,metal_d,dyaw=spdy,solid=True)
-        lbox('SpeakerGrille',spkx+sin(radians(spdy))*.69,5.38,spkz+cos(radians(spdy))*.69,1.48,2.30,.06,chassis,dyaw=spdy,mat='Fabric')
-        lbox('SpeakerPowerLED',spkx+sin(radians(spdy))*.73,4.36,spkz+cos(radians(spdy))*.73,.09,.05,.03,w_amber,dyaw=spdy,mat='Neon')
-        lrod('AudioCable',(sx*2.2,.07,.15),(spkx,.07,spkz),.07,chassis)
-    # 6. Flight Case / Cable Box
-    lbox('FlightCase',3.55,.64,-1.65,2.10,1.24,1.36,metal_d,dyaw=16,solid=True)
-    lbox('CaseLidSeam',3.55,.88,-1.65,2.14,.08,1.40,silver,dyaw=16,mat='Metal')
-    lbox('CaseSticker',3.74,.52,-.99,.76,.34,.02,w_amber,dyaw=16)
+            lbox('VUMeterBar',cx+vx,topy+.196,cz-.30+b*.072,.05,.018,.04,vcol,mat='Neon')
+    lbox('WarmDeckLight',cx,topy+.45,cz,.1,.1,.1,w_amber,alpha=1,light=(.65,8,'FFC072'))
+    # 3. Laptop on Angled Stand + Warm Waveforms & Lid Stickers + Headphones
+    lbox('StandBase',-1.95,topy+.025,.08,.88,.05,.80,platter,dyaw=-14,mat='Metal')
+    lbox('LaptopBase',-1.95,topy+.58,.06,1.34,.06,.92,platter,dyaw=-14,pitch=-14,mat='Metal')
+    lbox('LaptopLid',-1.84,topy+1.01,.47,1.34,.86,.05,platter,dyaw=-14,pitch=16,mat='Metal')
+    lbox('LaptopScreen',-1.83,topy+1.01,.44,1.24,.76,.02,espresso,dyaw=-14,pitch=16)
+    lbox('WaveGlowA',-1.83,topy+1.15,.42,1.06,.11,.015,w_gold,dyaw=-14,pitch=16,mat='Neon')
+    lbox('WaveGlowB',-1.83,topy+.90,.42,1.06,.10,.015,w_honey,dyaw=-14,pitch=16,mat='Neon')
+    for sx in (-.25,.25):
+        lpost('EarCup',2.15+sx,topy+.10,-.48,.14,.30,chassis)
+        lpost('EarTrim',2.15+sx,topy+.13,-.48,.035,.32,bronze,mat='Metal')
+    lrod('HeadbandTop',(1.93,topy+.14,-.70),(2.37,topy+.14,-.70),.08,metal_d,True)
+    # 4. Small Compact Portable Speakers (tabletop + low side stool + mini cylinder row + power strip)
+    lbox('MiniSpeakerCab',2.26,topy+.56,.22,.76,1.12,.68,metal_d,dyaw=-14)
+    lbox('MiniSpeakerGrille',2.18,topy+.56,.54,.66,.98,.04,chassis,dyaw=-14,mat='Fabric')
+    lbox('MiniSpeakerLED',2.40,topy+.96,.56,.06,.035,.02,w_amber,dyaw=-14,mat='Neon')
+    for i in range(4):
+        mcx=-.68+i*.34
+        lpost('MiniCylSpeaker',mcx,topy+.46,.78,.92,.26,chassis,mat='Fabric')
+        lpost('MiniCylCapTop',mcx,topy+.93,.78,.03,.25,platter,mat='Metal')
+        lbox('MiniCylBadge',mcx,topy+.50,.915,.09,.22,.015,bronze)
+    # Low side stool on the left + 2nd compact portable speaker + power strip
+    lpost('SideStoolTop',-3.75,1.72,-.15,.10,1.48,teak,solid=True,mat='Wood')
+    for k in range(3):
+        ka=radians(k*120+25)
+        lrod('SideStoolLeg',(-3.75+sin(ka)*.42,1.68,-.15+cos(ka)*.42),(-3.75+sin(ka)*.56,.04,-.15+cos(ka)*.56),.08,metal_d,mat='Metal')
+    lbox('MiniSpeakerCab2',-3.75,2.33,-.15,.82,1.12,.72,metal_d,dyaw=14)
+    lbox('MiniSpeakerGrille2',-3.66,2.33,.19,.72,.98,.04,chassis,dyaw=14,mat='Fabric')
+    lbox('MiniSpeakerLED2',-3.42,2.73,.21,.06,.035,.02,w_amber,dyaw=14,mat='Neon')
+    lbox('PowerStrip',-2.35,.06,.35,.72,.11,.24,'FFF5DF',dyaw=18)
+    lrod('PowerCable',(-2.35,.04,.35),(-3.75,.04,-.15),.045,chassis)
 
 def district():
     group('06 Blok M/Plaza')
