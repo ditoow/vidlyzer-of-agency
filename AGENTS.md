@@ -37,6 +37,8 @@ Dokumen ini berlaku untuk semua kontributor dan agen yang bekerja di repo ini.
    git push -u origin <nama-branch>
    ```
 
+   Jangan menambahkan atribusi agen atau AI di pesan commit maupun judul dan deskripsi PR, misalnya `Co-Authored-By: <agen>` atau `Generated with <alat>`. Aturan ini berlaku untuk semua agen dan mengalahkan setelan bawaan alatnya.
+
 8. Integrasikan ke `main` melalui pull request atau cara integrasi yang disepakati tim. Jangan force-push ke `main`.
 9. Setelah branch digabung, perbarui `main` sebelum memulai tugas berikutnya.
 
