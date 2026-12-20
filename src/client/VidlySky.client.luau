@@ -1,5 +1,6 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 local moods = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("VidlyMoods"))
 local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 local world = workspace:WaitForChild("VidlyAgency", 15)
@@ -44,12 +45,28 @@ gui.Name = "VidlySky"
 gui.ResetOnSpawn = false
 gui.Parent = playerGui
 local panel = Instance.new("Frame")
-panel.AnchorPoint = Vector2.new(1, 0)
-panel.Position = UDim2.new(1, -14, 0, 12)
+panel.AnchorPoint = Vector2.new(1, 1)
 panel.Size = UDim2.fromOffset(226, 46)
 panel.BackgroundColor3 = Color3.fromRGB(42, 32, 57)
 panel.Parent = gui
 Instance.new("UICorner", panel).CornerRadius = UDim.new(0, 15)
+-- Bottom right keeps clear of the leaderboard; on touch it sits above the jump button.
+local MARGIN = 14
+local SMALL_SCREEN = 500
+local JUMP_BUTTON_TOP_SMALL = 90
+local JUMP_BUTTON_TOP_LARGE = 210
+local function placePanel()
+    local bottom = MARGIN
+    if UserInputService.PreferredInput == Enum.PreferredInput.Touch then
+        local isSmall = math.min(gui.AbsoluteSize.X, gui.AbsoluteSize.Y) <= SMALL_SCREEN
+        bottom += if isSmall then JUMP_BUTTON_TOP_SMALL else JUMP_BUTTON_TOP_LARGE
+    end
+    panel.Position = UDim2.new(1, -MARGIN, 1, -bottom)
+end
+UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(placePanel)
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(placePanel)
+placePanel()
+
 local buttons = {}
 local function selectMood(name)
     moods.apply(name)
