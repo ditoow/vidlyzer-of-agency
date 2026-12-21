@@ -5,6 +5,7 @@ local Rupiah = {}
 
 Rupiah.BALANCE_ATTRIBUTE = "Rupiah"
 Rupiah.STATUS_ATTRIBUTE = "RupiahStatus"
+Rupiah.REPUTATION_ATTRIBUTE = "CreatorReputation"
 
 export type Status = "Loading" | "Ready" | "Temporary"
 
@@ -43,6 +44,17 @@ end
 -- 5000 -> "+Rp 5.000", -18000 -> "-Rp 18.000"
 function Rupiah.formatChange(amount: number): string
 	return if amount > 0 then `+{Rupiah.format(amount)}` else Rupiah.format(amount)
+end
+
+function Rupiah.progressText(status: Status?, reputation: number?): string
+	if not status or status == "Loading" then
+		return "Memuat data\nTransaksi ditunda"
+	end
+	local value = if reputation then groupThousands(reputation) else "..."
+	if status == "Temporary" then
+		return `Reputasi {value}  |  Tidak disimpan\nTransaksi ditunda`
+	end
+	return `Reputasi {value}\nPenyimpanan aktif`
 end
 
 return Rupiah

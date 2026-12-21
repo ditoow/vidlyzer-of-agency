@@ -14,7 +14,6 @@ local TOPBAR_BUTTON_TOP = 12
 local TOPBAR_BUTTON_HEIGHT = 44
 local MAX_TOASTS = 2
 local TOAST_SECONDS = 2.5
-local WARNING_SECONDS = 10
 
 local TEXT_COLOR = Color3.fromRGB(250, 250, 252)
 local GAIN_COLOR = Color3.fromRGB(134, 239, 172)
@@ -79,12 +78,16 @@ local balancePill, balanceLabel = createPill("Balance", TOPBAR_BUTTON_HEIGHT, 18
 balanceLabel.Text = "Memuat..."
 balancePill.Parent = root
 
+local progressPill, progressLabel = createPill("Progress", TOPBAR_BUTTON_HEIGHT, 12, 14)
+progressPill.LayoutOrder = 1
+progressPill.Parent = root
+
 gui.Parent = player:WaitForChild("PlayerGui")
 
 -- Notifikasi -----------------------------------------------------------------
 
 local toasts: { Frame } = {}
-local toastOrder = 0
+local toastOrder = 1
 
 local function dismissToast(toast: Frame)
 	local index = table.find(toasts, toast)
@@ -135,6 +138,9 @@ end)
 local function refresh()
 	local status = player:GetAttribute(Rupiah.STATUS_ATTRIBUTE) :: Rupiah.Status?
 	local balance = player:GetAttribute(Rupiah.BALANCE_ATTRIBUTE) :: number?
+	local reputation = player:GetAttribute(Rupiah.REPUTATION_ATTRIBUTE) :: number?
+	progressLabel.Text = Rupiah.progressText(status, reputation)
+	progressLabel.TextColor3 = if status == "Ready" then TEXT_COLOR else WARNING_COLOR
 	if not balance or not status or status == "Loading" then
 		return
 	end
@@ -162,13 +168,7 @@ local function refresh()
 	showToast(Rupiah.formatChange(change), if change > 0 then GAIN_COLOR else SPEND_COLOR, TOAST_SECONDS)
 end
 
-local function onStatusChanged()
-	refresh()
-	if player:GetAttribute(Rupiah.STATUS_ATTRIBUTE) == "Temporary" then
-		showToast("Saldo tidak disimpan", WARNING_COLOR, WARNING_SECONDS)
-	end
-end
-
 player:GetAttributeChangedSignal(Rupiah.BALANCE_ATTRIBUTE):Connect(refresh)
-player:GetAttributeChangedSignal(Rupiah.STATUS_ATTRIBUTE):Connect(onStatusChanged)
-onStatusChanged()
+player:GetAttributeChangedSignal(Rupiah.REPUTATION_ATTRIBUTE):Connect(refresh)
+player:GetAttributeChangedSignal(Rupiah.STATUS_ATTRIBUTE):Connect(refresh)
+refresh()
