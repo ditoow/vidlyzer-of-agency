@@ -102,6 +102,33 @@ stored = nil
 assert(economy.openSession(player) and economy.trySpend(player, 40001))
 assert(shop.request(player, "Buy").error == "Insufficient" and player.Rupiah == 59999)
 assert(not shop.request(player, "Sync").owned)
+-- The server catalog gates the bag at 60 reputation and never grants it for access.
+assert(shop.request(player, "Sync").items.bag.locked)
+assert(shop.request(player, "Buy", "bag").error == "Reputation" and player.Rupiah == 59999)
+assert(economy.award(player, 1, 1))
+assert(shop.request(player, "Sync").items.bag.locked)
+assert(economy.award(player, 1, 59))
+local catalog = shop.request(player, "Sync").items
+assert(not catalog.bag.locked and not catalog.bag.owned and player.Rupiah == 60001)
+assert(shop.request(player, "Buy", "bag").error == "Insufficient" and player.Rupiah == 60001)
+assert(economy.add(player, 500000))
+assert(shop.request(player, "Buy", "headphones").owned)
+assert(shop.request(player, "Buy", "bag").owned)
+economy.closeSession(player)
+assert(economy.openSession(player))
+assert(shop.request(player, "Sync").items.headphones.owned and shop.request(player, "Sync").items.bag.owned)
+economy.closeSession(player)
+assert(economy.openSession(player))
+assert(shop.request(player, "Wear", "headphones").wearing)
+assert(shop.request(player, "Wear", "bag").wearing)
+local wearing = shop.request(player, "Sync").items
+assert(wearing.headphones.wearing and wearing.bag.wearing and not wearing.glasses.owned)
+assert(shop.request(player, "Remove", "headphones").wearing == false)
+wearing = shop.request(player, "Sync").items
+assert(wearing.bag.wearing and not wearing.headphones.wearing)
+local beforeFailed = player.Rupiah
+assert(shop.request(player, "Buy", "unknown").error == "Invalid" and player.Rupiah == beforeFailed)
+assert(shop.request(player, "Buy", "bag").error == "Owned" and player.Rupiah == beforeFailed)
 assert(Rupiah.progressText("Loading", 0) == "Memuat data\nTransaksi ditunda")
 assert(Rupiah.progressText("Ready", 25) == "Reputasi 25\nPenyimpanan aktif")
 assert(Rupiah.progressText("Temporary", 25) == "Reputasi 25  |  Tidak disimpan\nTransaksi ditunda")
