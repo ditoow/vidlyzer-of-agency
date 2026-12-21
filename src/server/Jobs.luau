@@ -28,6 +28,7 @@ function Jobs.accept(player, status)
 	local project = {
 		id = serial,
 		photos = {},
+		scores = {},
 		name = "Coffee Campaign",
 		destination = "Cafe",
 		cover = if warm then "Coffee" else "Facade",
@@ -56,7 +57,11 @@ function Jobs.leave(player)
 end
 
 -- Only call after the server validates a shot and the player chooses Save.
-function Jobs.save(player, id, objective)
+function Jobs.save(player, id, objective, score)
+	if objective ~= "Coffee" and objective ~= "Facade" and objective ~= "Model" then return false end
+	if score ~= nil and (type(score) ~= "number" or score % 1 ~= 0 or score < 0 or score > 20) then
+		return false
+	end
 	local project = active[player]
 	if not project or project.id ~= id then
 		return false
@@ -70,6 +75,7 @@ function Jobs.save(player, id, objective)
 		return false
 	end
 	photos[objective] = true
+	project.scores[objective] = score
 	if photos.Model then
 		project.destination = "Studio"
 	elseif photos.Coffee and photos.Facade then

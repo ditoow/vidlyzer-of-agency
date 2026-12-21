@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 local player = Players.LocalPlayer
 local Rupiah = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Rupiah"))
 local remote = ReplicatedStorage:WaitForChild("VidlyJobs")
+local JobCamera = require(script.Parent.JobCamera)
 local green = Color3.fromRGB(22, 65, 51)
 local cream = Color3.fromRGB(255, 247, 228)
 local orange = Color3.fromRGB(255, 159, 75)
@@ -175,6 +176,35 @@ local function render()
 		if not (photos.Coffee and photos.Facade) then
 			line("Foto model terbuka setelah dua foto objek disimpan.")
 		end
+		local function capture(objective, labelText, path, example, minimum, maximum)
+			button(body, "Foto " .. labelText, orange, function()
+				local id = project.id
+				local targetPath = path
+				JobCamera.open({
+					id = objective,
+					projectId = id,
+					objective = objective,
+					label = labelText,
+					example = example,
+					minDistance = minimum,
+					maxDistance = maximum,
+					resolve = function()
+						local target = workspace
+						for _, part in targetPath do target = target and target:FindFirstChild(part) end
+						return target
+					end,
+					onSaved = function(result)
+						if project and project.id == id then
+							project.photos[objective] = true
+							project.scores[objective] = result.score
+							render()
+						end
+					end,
+				})
+			end)
+		end
+		capture("Facade", "papan nama", { "VidlyAgency", "02 Cafe", "SignBoardFrame" }, "Contoh • papan nama utuh", 5, 40)
+		capture("Coffee", "gelas kopi", { "VidlyAgency", "02 Cafe", "BaristaProps", "ServeCup" }, "Contoh • gelas kopi di tengah", 2, 14)
 		local cover = if project.cover == "Coffee" then "gelas kopi" else "depan kafe"
 		line(`Foto utama: {cover} · Nuansa {project.tone} · Kecerahan +{project.brightness}`, true)
 		line("Nilai komposisi 20 per foto, foto utama 10, nuansa 15, kecerahan 15.")

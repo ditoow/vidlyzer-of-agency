@@ -2,10 +2,12 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Input = game:GetService("UserInputService")
 local Capture = game:GetService("CaptureService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Photo = require(script.Parent.JobCameraPhoto)
 local createView = require(script.Parent.JobCameraView)
 local player = Players.LocalPlayer
+local jobsRemote = ReplicatedStorage:WaitForChild("VidlyJobs")
 local photos = Photo.new()
 local JobCamera = {}
 local closeActive
@@ -97,6 +99,7 @@ function JobCamera.open(options)
 			camera = camera.CFrame,
 			fov = camera.FieldOfView,
 			viewport = size,
+			aspect = size.X / size.Y,
 			x = point.X / size.X,
 			y = point.Y / size.Y,
 			distance = offset.Magnitude,
@@ -180,7 +183,21 @@ function JobCamera.open(options)
 		resume("Bidik lagi")
 	end)
 	listen(view.save.Activated, function()
-		if pending and pending:save() then
+		if pending and pending:save(function(frame)
+			local accepted
+			local connection
+			connection = jobsRemote.OnClientEvent:Connect(function(current, objective, requestId, ok, reason)
+				if requestId == frame.requestId then
+					accepted = { ok, reason }
+				end
+			end)
+			frame.requestId = game:GetService("HttpService"):GenerateGUID(false)
+			jobsRemote:FireServer("SavePhoto", options.projectId, options.objective, frame, frame.requestId)
+			local deadline = os.clock() + 5
+			repeat task.wait() until accepted or os.clock() >= deadline
+			connection:Disconnect()
+			return accepted ~= nil and accepted[1], accepted and accepted[2]
+		end) then
 			local result = photos:get(options.id)
 			result.tone = tones[tone][1]
 			result.brightness = brightness[level]
@@ -188,6 +205,9 @@ function JobCamera.open(options)
 			if options.onSaved then
 				options.onSaved(result)
 			end
+			result.score = nil
+		else
+			view.hint.Text = "Foto ditolak server, hasil lama tetap tersimpan"
 		end
 	end)
 	listen(Input.InputBegan, function(input, processed)

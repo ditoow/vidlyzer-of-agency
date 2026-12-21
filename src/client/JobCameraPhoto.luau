@@ -14,6 +14,7 @@ end
 
 function Photo.new()
 	local saved = {}
+	local submitting = {}
 	local album = {}
 	local pending
 
@@ -24,6 +25,7 @@ function Photo.new()
 	function album:clear()
 		self:discard()
 		table.clear(saved)
+		table.clear(submitting)
 	end
 
 	function album:get(id)
@@ -42,11 +44,21 @@ function Photo.new()
 			return true
 		end
 
-		function shot:save()
-			if pending ~= self or not self.image then
+		function shot:save(approve)
+			if pending ~= self or not self.image or submitting[id] then
 				return false
 			end
 			pending = nil
+			if approve then
+				-- A confirmed save can outlive the view on respawn, but never its project.
+				submitting[id] = self
+				local ok, accepted, reason = pcall(approve, frame)
+				if submitting[id] ~= self then return false end
+				submitting[id] = nil
+				if not ok or accepted ~= true then
+					return false, if ok then reason else nil
+				end
+			end
 			saved[id] = { image = self.image, frame = frame }
 			return true
 		end
