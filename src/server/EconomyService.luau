@@ -21,13 +21,34 @@ local LOCK_RETRY_DELAY = 3
 local MAX_LOCK_WAITS = 8 -- setelah ini kunci dianggap milik server yang mati dan diambil alih
 local SHUTDOWN_TIMEOUT = 28
 
-type SavedData = { Balance: number, LockId: string?, Playtime: number? }
+type Collection = { [string]: boolean }
+type SavedData = {
+	Balance: number,
+	LockId: string?,
+	Playtime: number?,
+	Reputation: number?,
+	Collection: Collection?,
+}
+
+local function validCollection(items: any): boolean
+	if type(items) ~= "table" then
+		return false
+	end
+	for id, owned in items do
+		if type(id) ~= "string" or id == "" or owned ~= true then
+			return false
+		end
+	end
+	return true
+end
 
 type Session = {
 	player: Player,
 	key: string,
 	lockId: string,
 	balance: number,
+	reputation: number,
+	collection: Collection,
 	playtimeBase: number, -- detik bermain yang sudah tersimpan sebelum sesi ini
 	joinedAt: number, -- os.clock() saat data selesai dimuat
 	status: Rupiah.Status,
@@ -93,6 +114,8 @@ local function loadBalance(session: Session): (number?, number)
 	while not session.closing do
 		local balance: number? = nil
 		local playtime = 0
+		local reputation = 0
+		local collection: Collection = {}
 		local corrupt = false
 
 		local ok, err = pcall(function()
@@ -101,7 +124,10 @@ local function loadBalance(session: Session): (number?, number)
 				corrupt = false
 
 				local data: SavedData = if stored == nil then { Balance = STARTING_BALANCE } else stored
-				if type(data) ~= "table" or not isValidBalance(data.Balance) then
+				if type(data) ~= "table" or not isValidBalance(data.Balance)
+					or (data.Reputation ~= nil and not isValidBalance(data.Reputation))
+					or (data.Collection ~= nil and not validCollection(data.Collection))
+				then
 					corrupt = true
 					return nil
 				end
@@ -112,6 +138,8 @@ local function loadBalance(session: Session): (number?, number)
 				end
 
 				balance = data.Balance
+				reputation = data.Reputation or 0
+				collection = table.clone(data.Collection or {})
 				playtime = if isValidPlaytime(data.Playtime) then data.Playtime :: number else 0
 				data.LockId = session.lockId
 				return data, { session.player.UserId }
@@ -129,6 +157,8 @@ local function loadBalance(session: Session): (number?, number)
 			warn(`[Economy] Data {session.key} tidak valid dan dibiarkan apa adanya`)
 			return nil, 0
 		elseif balance then
+			session.reputation = reputation
+			session.collection = collection
 			session.ownsLock = true
 			return balance, playtime
 		else
@@ -159,6 +189,8 @@ local function save(session: Session, release: boolean)
 					return nil
 				end
 				stored.Balance = session.balance
+				stored.Reputation = session.reputation
+				stored.Collection = table.clone(session.collection)
 				stored.Playtime = math.floor(session.playtimeBase + sessionSeconds(session))
 				stored.LockId = if release then nil else session.lockId
 				return stored, { session.player.UserId }
@@ -223,6 +255,8 @@ function EconomyService.openSession(player: Player): boolean
 		key = `User_{player.UserId}`,
 		lockId = HttpService:GenerateGUID(false),
 		balance = 0,
+		reputation = 0,
+		collection = {},
 		playtimeBase = 0,
 		joinedAt = os.clock(),
 		status = "Loading",
@@ -250,6 +284,7 @@ function EconomyService.openSession(player: Player): boolean
 	-- Saldo harus terpasang sebelum status, karena klien mulai menampilkan saat status berubah.
 	setBalance(session, balance or STARTING_BALANCE)
 	createLeaderstat(session)
+	player:SetAttribute(Rupiah.REPUTATION_ATTRIBUTE, session.reputation)
 	setStatus(session, if balance then "Ready" else "Temporary")
 	if balance then
 		startAutosave(session)
@@ -321,10 +356,54 @@ end
 function EconomyService.trySpend(player: Player, amount: number): boolean
 	assertValidAmount(amount)
 	local session = getActiveSession(player)
-	if not session or session.balance < amount then
+	if not session or session.status ~= "Ready" or session.balance < amount then
 		return false
 	end
 	setBalance(session, session.balance - amount)
+	return true
+end
+
+-- Periksa sebelum menerima proyek atau menjadi model berbayar.
+function EconomyService.isReady(player: Player): boolean
+	local session = getActiveSession(player)
+	return session ~= nil and session.status == "Ready"
+end
+
+function EconomyService.getReputation(player: Player): number?
+	local session = getActiveSession(player)
+	return if session then session.reputation else nil
+end
+
+function EconomyService.getCollection(player: Player): Collection?
+	local session = getActiveSession(player)
+	return if session then table.clone(session.collection) else nil
+end
+
+-- Nominal, syarat dan ID berasal dari aturan proyek/katalog di server.
+function EconomyService.award(player: Player, amount: number, reputation: number): boolean
+	assertValidAmount(amount)
+	assert(isValidBalance(reputation))
+	local session = getActiveSession(player)
+	if not session or session.status ~= "Ready" or session.reputation + reputation > MAX_BALANCE then
+		return false
+	end
+	session.reputation += reputation
+	setBalance(session, math.min(session.balance + amount, MAX_BALANCE))
+	player:SetAttribute(Rupiah.REPUTATION_ATTRIBUTE, session.reputation)
+	return true
+end
+
+function EconomyService.tryPurchase(player: Player, id: string, price: number, requiredReputation: number): boolean
+	assertValidAmount(price)
+	assert(id ~= "" and isValidBalance(requiredReputation))
+	local session = getActiveSession(player)
+	if not session or session.status ~= "Ready" or session.collection[id]
+		or session.reputation < requiredReputation or session.balance < price
+	then
+		return false
+	end
+	session.collection[id] = true
+	setBalance(session, session.balance - price)
 	return true
 end
 
