@@ -186,9 +186,9 @@ function JobCamera.open(options)
 		if pending and pending:save(function(frame)
 			local accepted
 			local connection
-			connection = jobsRemote.OnClientEvent:Connect(function(current, objective, requestId, ok, reason)
+			connection = jobsRemote.OnClientEvent:Connect(function(current, objective, requestId, ok, reason, score)
 				if requestId == frame.requestId then
-					accepted = { ok, reason }
+					accepted = { ok, reason, score }
 				end
 			end)
 			frame.requestId = game:GetService("HttpService"):GenerateGUID(false)
@@ -196,6 +196,7 @@ function JobCamera.open(options)
 			local deadline = os.clock() + 5
 			repeat task.wait() until accepted or os.clock() >= deadline
 			connection:Disconnect()
+			if accepted and accepted[1] then frame.score = accepted[3] end
 			return accepted ~= nil and accepted[1], accepted and accepted[2]
 		end) then
 			local result = photos:get(options.id)
@@ -205,7 +206,6 @@ function JobCamera.open(options)
 			if options.onSaved then
 				options.onSaved(result)
 			end
-			result.score = nil
 		else
 			view.hint.Text = "Foto ditolak server, hasil lama tetap tersimpan"
 		end

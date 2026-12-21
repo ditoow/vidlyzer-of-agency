@@ -33,3 +33,14 @@ local rejected = photos:beginCapture("Coffee", {})
 assert(rejected:preview("replacement"))
 assert(not rejected:save(function() return false, "blocked" end))
 assert(photos:get("Coffee").image == "first")
+
+local JobTargets = require("../src/shared/JobTargets")
+local function node(value)
+	return { FindFirstChild = function(_, key) return value[key] end }
+end
+local root = node({ VidlyAgency = node({ ["02 Cafe"] = node({
+	SignBoardFrame = "sign", BaristaProps = node({ ServeCup = "cup" }),
+}) }) })
+assert(JobTargets.resolve(root, "Facade") == "sign")
+assert(JobTargets.resolve(root, "Coffee") == "cup")
+assert(JobTargets.resolve(root, "Model") == nil)

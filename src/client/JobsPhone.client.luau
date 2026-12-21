@@ -6,6 +6,7 @@ local player = Players.LocalPlayer
 local Rupiah = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Rupiah"))
 local remote = ReplicatedStorage:WaitForChild("VidlyJobs")
 local JobCamera = require(script.Parent.JobCamera)
+local JobTargets = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("JobTargets"))
 local green = Color3.fromRGB(22, 65, 51)
 local cream = Color3.fromRGB(255, 247, 228)
 local orange = Color3.fromRGB(255, 159, 75)
@@ -180,10 +181,9 @@ local function render()
 		if not (photos.Coffee and photos.Facade) then
 			line("Foto model terbuka setelah dua foto objek disimpan.")
 		end
-		local function capture(objective, labelText, path, example, minimum, maximum)
+		local function capture(objective, labelText, example, minimum, maximum)
 			button(body, "Foto " .. labelText, orange, function()
 				local id = project.id
-				local targetPath = path
 				JobCamera.open({
 					id = objective,
 					projectId = id,
@@ -193,9 +193,7 @@ local function render()
 					minDistance = minimum,
 					maxDistance = maximum,
 					resolve = function()
-						local target = workspace
-						for _, part in targetPath do target = target and target:FindFirstChild(part) end
-						return target
+						return JobTargets.resolve(workspace, objective)
 					end,
 					onSaved = function(result)
 						if project and project.id == id then
@@ -207,8 +205,8 @@ local function render()
 				})
 			end)
 		end
-		capture("Facade", "papan nama", { "VidlyAgency", "02 Cafe", "SignBoardFrame" }, "Contoh • papan nama utuh", 5, 40)
-		capture("Coffee", "gelas kopi", { "VidlyAgency", "02 Cafe", "BaristaProps", "ServeCup" }, "Contoh • gelas kopi di tengah", 2, 14)
+		capture("Facade", "papan nama", "Contoh • papan nama utuh", 5, 40)
+		capture("Coffee", "gelas kopi", "Contoh • gelas kopi di tengah", 2, 14)
 		local cover = if project.cover == "Coffee" then "gelas kopi" else "depan kafe"
 		line(`Foto utama: {cover} · Nuansa {project.tone} · Kecerahan +{project.brightness}`, true)
 		line("Nilai komposisi 20 per foto, foto utama 10, nuansa 15, kecerahan 15.")
@@ -260,6 +258,7 @@ close.Position = UDim2.new(1, -86, 0, 8)
 
 remote.OnClientEvent:Connect(function(current)
 	if not project or not current or project.id ~= current.id then
+		JobCamera.clear()
 		confirming = false
 		body.CanvasPosition = Vector2.zero
 	end

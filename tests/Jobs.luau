@@ -60,6 +60,8 @@ local scored = assert(Jobs.accept(other, "Ready"))
 assert(Jobs.save(other, scored.id, "Coffee", 13))
 other.Character = {}
 assert(Jobs.get(other).scores.Coffee == 13)
+assert(Jobs.save(other, scored.id, "Coffee"))
+assert(Jobs.get(other).scores.Coffee == 13)
 assert(not Jobs.save(other, scored.id, "Coffee", 21))
 assert(Jobs.get(other).scores.Coffee == 13)
 assert(Jobs.save(other, scored.id, "Coffee", 20))

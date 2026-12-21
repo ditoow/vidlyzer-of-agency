@@ -13,18 +13,22 @@ return function(objective, fov, aspect, center, samples, clearCount)
 	local offset = math.max(math.abs(x), math.abs(y))
 	if offset > 0.5 then return nil end
 
-	local low, high, inside = math.huge, -math.huge, 0
+	local lowX, highX, lowY, highY, inside = math.huge, -math.huge, math.huge, -math.huge, 0
 	for _, point in samples do
 		if point.Z < 0 then
 			local u, v = project(point)
 			if math.max(math.abs(u), math.abs(v)) <= 0.5 then
 				inside += 1
 			end
-			low = math.min(low, v)
-			high = math.max(high, v)
+			lowX = math.min(lowX, u)
+			highX = math.max(highX, u)
+			lowY = math.min(lowY, v)
+			highY = math.max(highY, v)
 		end
 	end
-	local size = math.clamp((high - low) / 0.24, 0, 1)
+	local extent = math.max(highX - lowX, highY - lowY)
+	local idealExtent = if objective == "Facade" then 0.665 else 0.277
+	local size = math.clamp(1 - math.abs(extent - idealExtent) / idealExtent, 0, 1)
 	local position = math.clamp((0.5 - offset) / 0.44, 0, 1)
 	local visible = math.min(inside, math.max(0, math.floor(clearCount))) / #samples
 	return math.max(1, math.round(10 * position + 5 * size + 5 * visible))

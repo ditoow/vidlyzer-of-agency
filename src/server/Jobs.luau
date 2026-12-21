@@ -75,7 +75,7 @@ function Jobs.save(player, id, objective, score)
 		return false
 	end
 	photos[objective] = true
-	project.scores[objective] = score
+	if score ~= nil then project.scores[objective] = score end
 	if photos.Model then
 		project.destination = "Studio"
 	elseif photos.Coffee and photos.Facade then
