@@ -7,6 +7,8 @@ local player = Players.LocalPlayer
 local Rupiah = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Rupiah"))
 local remote = ReplicatedStorage:WaitForChild("VidlyJobs")
 local JobCamera = require(script.Parent.JobCamera)
+local JobEditor = require(script.Parent.JobEditor)
+local editorRemote = ReplicatedStorage:WaitForChild("VidlyJobEditor")
 local JobTargets = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("JobTargets"))
 local green = Color3.fromRGB(22, 65, 51)
 local cream = Color3.fromRGB(255, 247, 228)
@@ -117,6 +119,20 @@ arrow.TextColor3 = orange
 arrow.Size = UDim2.fromOffset(28, 28)
 arrow.Position = UDim2.fromOffset(4, 6)
 arrow.TextXAlignment = Enum.TextXAlignment.Center
+
+editorRemote.OnClientEvent:Connect(function(action, projectId, detail)
+	if action == "Open" then
+		if project and project.id == projectId then
+			JobEditor.open(project)
+		else
+			editorRemote:FireServer("Close", projectId)
+		end
+	elseif action == "Close" then
+		JobEditor.close()
+	elseif action == "Unavailable" then
+		JobEditor.showUnavailable(detail)
+	end
+end)
 
 RunService.RenderStepped:Connect(function()
 	local character = player.Character
@@ -310,6 +326,7 @@ remote.OnClientEvent:Connect(function(current, objective, requestId, ok, reason)
 	if objective == "ModelStart" then
 		local pending = pendingModelStart
 		project = current
+		JobEditor.setProject(project)
 		if pending and pending.requestId == requestId then
 			pendingModelStart = nil
 			if ok and phone.Visible and project and project.id == pending.projectId then
@@ -334,6 +351,7 @@ remote.OnClientEvent:Connect(function(current, objective, requestId, ok, reason)
 		pendingModelStart = nil
 	end
 	project = current
+	JobEditor.setProject(project)
 	if project then
 		guide = false
 	end

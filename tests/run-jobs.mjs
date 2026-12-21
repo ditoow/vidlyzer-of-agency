@@ -31,4 +31,19 @@ const camera = read("tests/JobCamera.luau")
 	.replace('local Photo = require("../src/client/JobCameraPhoto")', `local Photo = ${inlineModule("src/client/JobCameraPhoto.luau")}`)
 	.replace('local JobTargets = require("../src/shared/JobTargets")', `local JobTargets = ${inlineModule("src/shared/JobTargets.luau")}`);
 await vm.loadstring(camera, "JobCamera", true)();
-console.log("Jobs, composition, camera, and model objective tests passed");
+const editor = read("tests/JobEditor.luau")
+	.replace(
+		'local JobEditing = require("../src/shared/JobEditing")',
+		`local JobEditing = ${inlineModule("src/shared/JobEditing.luau")}`,
+	)
+	.replace(
+		'local JobEditorState = require("../src/client/JobEditorState")',
+		`local JobEditorState = ${inlineModule("src/client/JobEditorState.luau")}`,
+	);
+await vm.loadstring(editor, "JobEditor", true)();
+const editorAccess = read("tests/JobEditorAccess.luau").replace(
+	'local JobEditorAccess = require("../src/server/JobEditorAccess")',
+	`local JobEditorAccess = ${inlineModule("src/server/JobEditorAccess.luau")}`,
+);
+await vm.loadstring(editorAccess, "JobEditorAccess", true)();
+console.log("Jobs, composition, camera, model objective, and editor tests passed");
