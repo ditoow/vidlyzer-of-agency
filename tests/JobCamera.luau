@@ -1,0 +1,28 @@
+local Photo = require("../src/client/JobCameraPhoto")
+
+assert(Photo.problem(false, 5, false) == "object")
+assert(Photo.problem(true, 19, false, 2, 14) == "far")
+assert(Photo.problem(true, 1, false, 2, 14) == "near")
+assert(Photo.problem(true, 5, true, 2, 14) == "blocked")
+assert(Photo.problem(true, 14, false, 2, 14) == nil)
+
+local photos = Photo.new()
+local shot = photos:beginCapture("coffee", { x = 0.91 })
+assert(shot:preview("rbxtemp://first"))
+assert(photos:get("coffee") == nil)
+assert(shot:save())
+assert(photos:get("coffee").image == "rbxtemp://first")
+assert(photos:get("coffee").frame.x == 0.91)
+
+local retry = photos:beginCapture("coffee", {})
+assert(not retry:save())
+assert(not retry:preview(""))
+assert(retry:preview("rbxtemp://second"))
+photos:discard()
+assert(not retry:save())
+assert(photos:get("coffee").image == "rbxtemp://first")
+
+local delayed = photos:beginCapture("sign", {})
+photos:clear()
+assert(not delayed:preview("rbxtemp://late"))
+assert(photos:get("coffee") == nil)
