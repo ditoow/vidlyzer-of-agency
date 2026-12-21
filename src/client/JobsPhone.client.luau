@@ -6,6 +6,7 @@ local HttpService = game:GetService("HttpService")
 local player = Players.LocalPlayer
 local Rupiah = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Rupiah"))
 local remote = ReplicatedStorage:WaitForChild("VidlyJobs")
+local collaborationRemote = ReplicatedStorage:WaitForChild("VidlyJobCollab")
 local JobCamera = require(script.Parent.JobCamera)
 local JobEditor = require(script.Parent.JobEditor)
 local editorRemote = ReplicatedStorage:WaitForChild("VidlyJobEditor")
@@ -94,6 +95,11 @@ local destinations = {
 	Cafe = { "Depan kafe", Vector3.new(-16, 15.64, -23) },
 	Coffee = { "Gelas kopi", Vector3.new(-7.62, 4.31, -54.75) },
 	Bistro = { "Model di meja bistro", Vector3.new(-7, 4, -55) },
+	ParkPanorama = { "Panorama Taman Literasi", Vector3.new(-55, 8, -26) },
+	ParkPlants = { "Detail tanaman", Vector3.new(-81, 3, -30) },
+	ParkModel = { "Model santai di taman", Vector3.new(-81, 3, -22) },
+	Panorama = { "Panorama Taman Literasi", Vector3.new(-55, 8, -26) },
+	Plants = { "Detail tanaman", Vector3.new(-81, 3, -30) },
 	Studio = { "Komputer Studio di atas", Vector3.new(-18, 24, -43) },
 }
 
@@ -102,6 +108,12 @@ local confirming = false
 local guide = true
 local pendingModelStart
 local modelMessage
+local collaborationMessage
+local modelPartnerUserId
+local modelPartnerName
+local roleOwnerName
+local incomingInvite
+local activeCaptureUserId
 local render
 local launcher
 local marker = label(gui, "", 15, true)
@@ -120,6 +132,70 @@ arrow.Size = UDim2.fromOffset(28, 28)
 arrow.Position = UDim2.fromOffset(4, 6)
 arrow.TextXAlignment = Enum.TextXAlignment.Center
 
+local rolePanel = Instance.new("Frame")
+rolePanel.Name = "VidlyJobModelRole"
+rolePanel.Size = UDim2.fromOffset(330, 58)
+rolePanel.AnchorPoint = Vector2.new(0.5, 0)
+rolePanel.Position = UDim2.new(0.5, 0, 0, 54)
+rolePanel.BackgroundColor3 = cream
+rolePanel.Visible = false
+rolePanel.ZIndex = 20
+rounded(rolePanel, 16)
+rolePanel.Parent = gui
+local roleText = label(rolePanel, "", 15, true)
+roleText.Position = UDim2.fromOffset(14, 9)
+roleText.Size = UDim2.new(1, -118, 1, -14)
+roleText.ZIndex = 21
+local leaveRole
+leaveRole = button(rolePanel, "Berhenti", orange, function()
+	collaborationRemote:FireServer("Leave")
+	leaveRole.Text = "Menutup..."
+end)
+leaveRole.Size = UDim2.fromOffset(98, 38)
+leaveRole.Position = UDim2.new(1, -108, 0.5, -19)
+leaveRole.ZIndex = 21
+
+local invitePanel = Instance.new("Frame")
+invitePanel.Name = "VidlyJobModelInvite"
+invitePanel.Size = UDim2.fromOffset(330, 192)
+invitePanel.AnchorPoint = Vector2.new(0.5, 0.5)
+invitePanel.Position = UDim2.fromScale(0.5, 0.5)
+invitePanel.BackgroundColor3 = cream
+invitePanel.Visible = false
+invitePanel.ZIndex = 30
+rounded(invitePanel, 20)
+invitePanel.Parent = gui
+local inviteTitle = label(invitePanel, "Undangan foto bersama", 21, true)
+inviteTitle.Position = UDim2.fromOffset(18, 16)
+inviteTitle.Size = UDim2.new(1, -36, 0, 32)
+inviteTitle.ZIndex = 31
+local inviteDetail = label(invitePanel, "", 15, false)
+inviteDetail.Position = UDim2.fromOffset(18, 55)
+inviteDetail.Size = UDim2.new(1, -36, 0, 64)
+inviteDetail.ZIndex = 31
+local acceptInvite = button(invitePanel, "Terima", green, function()
+	local invite = incomingInvite
+	incomingInvite = nil
+	invitePanel.Visible = false
+	if invite then
+		collaborationRemote:FireServer("Respond", invite.token, true)
+	end
+end)
+acceptInvite.Size = UDim2.new(0.5, -25, 0, 42)
+acceptInvite.Position = UDim2.new(0, 18, 1, -54)
+acceptInvite.ZIndex = 31
+local declineInvite = button(invitePanel, "Nanti saja", orange, function()
+	local invite = incomingInvite
+	incomingInvite = nil
+	invitePanel.Visible = false
+	if invite then
+		collaborationRemote:FireServer("Respond", invite.token, false)
+	end
+end)
+declineInvite.Size = UDim2.new(0.5, -25, 0, 42)
+declineInvite.Position = UDim2.new(0.5, 7, 1, -54)
+declineInvite.ZIndex = 31
+
 editorRemote.OnClientEvent:Connect(function(action, projectId, detail)
 	if action == "Open" then
 		if project and project.id == projectId then
@@ -133,6 +209,62 @@ editorRemote.OnClientEvent:Connect(function(action, projectId, detail)
 		JobEditor.showUnavailable(detail)
 	elseif action == "Result" then
 		JobEditor.showResult(detail)
+	end
+end)
+
+collaborationRemote.OnClientEvent:Connect(function(action, first, second, third, fourth, fifth)
+	if action == "Incoming" then
+		local token, inviterName, projectId, eligible, cooldown = first, second, third, fourth, fifth
+		incomingInvite = {
+			token = token,
+			projectId = projectId,
+		}
+		inviteTitle.Text = `Undangan dari {inviterName}`
+		if eligible then
+			inviteDetail.Text = "Kamu boleh menolak atau berhenti kapan saja. Setelah foto valid disimpan, kamu menerima Rp8.000. Fotografer mendapat bonus jika fotomu tetap dipakai."
+		elseif cooldown and cooldown > 0 then
+			inviteDetail.Text = `Kamu tetap boleh berpose, tetapi pasangan ini belum mendapat bonus. Coba lagi setelah {math.ceil(cooldown)} detik.`
+		else
+			inviteDetail.Text = "Kamu boleh menolak atau berhenti kapan saja. Bonus Rupiah belum tersedia untuk sesi ini."
+		end
+		invitePanel.Visible = true
+	elseif action == "Partner" then
+		local projectId, userId, displayName, eligible, cooldown = first, second, third, fourth, fifth
+		if project and project.id == projectId then
+			modelPartnerUserId = userId
+			modelPartnerName = displayName
+			collaborationMessage = if eligible then `{displayName} siap berpose. Model mendapat Rp8.000 setelah foto valid disimpan.`
+				else `{displayName} siap berpose tanpa bonus saat ini ({math.ceil(cooldown or 0)} detik cooldown).`
+			render()
+		end
+	elseif action == "Status" then
+		local projectId, message = first, second
+		if not projectId or (project and project.id == projectId) then
+			collaborationMessage = message
+			render()
+		end
+	elseif action == "RoleStarted" then
+		roleOwnerName = first
+		rolePanel.Visible = true
+		roleText.Text = `Kamu berpose untuk {roleOwnerName}. Kamu bisa pergi kapan saja.`
+		leaveRole.Text = "Berhenti"
+	elseif action == "RoleEnded" then
+		local ownerName = first
+		if roleOwnerName == ownerName then
+			roleOwnerName = nil
+			rolePanel.Visible = false
+		end
+	elseif action == "PartnerLeft" then
+		local projectId, userId = first, second
+		if project and project.id == projectId then
+			modelPartnerUserId = nil
+			modelPartnerName = nil
+			collaborationMessage = "Teman berhenti berpose. Kamu bisa memakai NPC atau mengundang teman lain."
+			if activeCaptureUserId == userId then
+				JobCamera.close()
+			end
+			render()
+		end
 	end
 end)
 
@@ -153,7 +285,7 @@ RunService.RenderStepped:Connect(function()
 end)
 
 local drawShop, closeShop
-local function openCapture(projectId, objective, labelText, example, minimum, maximum)
+local function openCapture(projectId, objective, labelText, example, minimum, maximum, modelUserId, modelKind)
 	local opened = JobCamera.open({
 		id = objective,
 		projectId = projectId,
@@ -163,12 +295,17 @@ local function openCapture(projectId, objective, labelText, example, minimum, ma
 		minDistance = minimum,
 		maxDistance = maximum,
 		resolve = function()
+			if objective == "Model" and modelUserId then
+				local modelPlayer = Players:GetPlayerByUserId(modelUserId)
+				return modelPlayer and modelPlayer.Character
+			end
 			return JobTargets.resolve(workspace, objective, player.UserId)
 		end,
 		center = function(target)
-			return JobTargets.center(target, objective)
+			return JobTargets.center(target, objective, modelKind)
 		end,
 		onClosed = if objective == "Model" then function()
+			activeCaptureUserId = nil
 			remote:FireServer("StopModelPhoto", projectId)
 		end else nil,
 		onSaved = function(result)
@@ -179,13 +316,14 @@ local function openCapture(projectId, objective, labelText, example, minimum, ma
 			end
 		end,
 	})
+	activeCaptureUserId = if opened and objective == "Model" then modelUserId else nil
 	if not opened and objective == "Model" then
 		remote:FireServer("StopModelPhoto", projectId)
 	end
 	return opened
 end
 
-local function requestModelCapture(projectId, labelText, example, minimum, maximum)
+local function requestModelCapture(projectId, labelText, example, minimum, maximum, modelUserId, modelKind)
 	if pendingModelStart then
 		return
 	end
@@ -197,10 +335,12 @@ local function requestModelCapture(projectId, labelText, example, minimum, maxim
 		example = example,
 		minimum = minimum,
 		maximum = maximum,
+		modelUserId = modelUserId,
+		modelKind = modelKind,
 	}
 	modelMessage = nil
 	render()
-	remote:FireServer("StartModelPhoto", projectId, requestId)
+	remote:FireServer("StartModelPhoto", projectId, requestId, modelUserId)
 end
 
 render = function()
@@ -237,25 +377,33 @@ render = function()
 		line("Ambil brief, ikuti panah, lalu simpan tiga foto. Edit dan kirim di komputer Studio.")
 	end
 	local rep = player:GetAttribute("CreatorReputation") or 0
-	line(if project then "BRIEF AKTIF" else "TERSEDIA  ·  0 reputasi", true)
-	label(body, "Coffee Campaign", 22, true)
-	line("Vidly Coffee  ·  Kafe Vidly  ·  2–4 menit")
+	line(if project then "BRIEF AKTIF" else `JOBS TERSEDIA  ·  {rep} reputasi`, true)
+	label(body, if project and project.kind == "Park" then "Weekend di Taman Literasi" else "Coffee Campaign", 22, true)
+	line(if project and project.kind == "Park" then "Vidly Weekend  ·  Taman Literasi  ·  2–4 menit" else "Vidly Coffee  ·  Kafe Vidly  ·  2–4 menit")
 	line(`{Rupiah.format(40000)} + bonus  ·  20–25 reputasi`, true)
-	line("Tampilkan suasana hangat dan nyaman. Foto depan kafe dan kopi boleh diambil dalam urutan bebas.")
+	line(if project and project.kind == "Park" then "Tampilkan taman yang cerah dan alami. Ambil panorama dan detail tanaman dalam urutan bebas."
+		else "Tampilkan suasana hangat dan nyaman. Foto depan kafe dan kopi boleh diambil dalam urutan bebas.")
 	if project then
 		local photos = project.photos
+		local activeProjectId = project.id
+		local firstObjective = project.objectives[1]
+		local secondObjective = project.objectives[2]
+		local isPark = project.kind == "Park"
 		local function shot(key, description)
 			line((if photos[key] then "✓  " else "○  ") .. description, photos[key])
 		end
-		shot("Facade", "Depan kafe, papan nama utuh")
-		shot("Coffee", "Gelas kopi di tengah bingkai")
-		shot("Model", "Pelanggan di meja bistro, wajah dan gelas terlihat")
-		if photos.Coffee and photos.Facade then
+		shot(firstObjective, if isPark then "Panorama taman dan papan Taman Literasi" else "Depan kafe, papan nama utuh")
+		shot(secondObjective, if isPark then "Detail tanaman dan warna daun" else "Gelas kopi di tengah bingkai")
+		shot("Model", if isPark then "NPC atau teman berpose santai di taman" else "Pelanggan di meja bistro, wajah dan gelas terlihat")
+		if photos[firstObjective] and photos[secondObjective] then
 			if pendingModelStart then
-				line("Menyiapkan pelanggan NPC untuk berpose...", true)
+				line("Menyiapkan model untuk berpose...", true)
 			end
 			if modelMessage then
 				line(modelMessage, true)
+			end
+			if collaborationMessage then
+				line(collaborationMessage, true)
 			end
 		else
 			line("Foto model terbuka setelah dua foto objek disimpan.")
@@ -264,18 +412,47 @@ render = function()
 			button(body, "Foto " .. labelText, orange, function()
 				local id = project.id
 				if objective == "Model" then
-					requestModelCapture(id, labelText, example, minimum, maximum)
+					requestModelCapture(id, labelText, example, minimum, maximum, nil, project.kind)
 				else
 					openCapture(id, objective, labelText, example, minimum, maximum)
 				end
 			end)
 		end
-		capture("Facade", "papan nama", "Contoh • papan nama utuh", 5, 40)
-		capture("Coffee", "gelas kopi", "Contoh • gelas kopi di tengah", 2, 14)
-		if photos.Coffee and photos.Facade then
-			capture("Model", if photos.Model then "ulang pelanggan NPC" else "pelanggan NPC", "Contoh: wajah dan gelas terlihat", 2, 14)
+		if isPark then
+			capture(firstObjective, "panorama taman", "Contoh • suasana taman dan papan terlihat", 8, 50)
+			capture(secondObjective, "detail tanaman", "Contoh • daun memenuhi bagian tengah", 2, 14)
+		else
+			capture(firstObjective, "papan nama", "Contoh • papan nama utuh", 5, 40)
+			capture(secondObjective, "gelas kopi", "Contoh • gelas kopi di tengah", 2, 14)
 		end
-		local cover = if project.cover == "Coffee" then "gelas kopi" else "depan kafe"
+		if photos[firstObjective] and photos[secondObjective] then
+			capture("Model", if photos.Model then (if isPark then "ulang model taman" else "ulang pelanggan NPC") else (if isPark then "model santai di taman" else "pelanggan NPC"),
+				if isPark then "Contoh: pose santai dan lingkungan taman terlihat" else "Contoh: wajah dan gelas terlihat", 2, 14)
+			if modelPartnerUserId and Players:GetPlayerByUserId(modelPartnerUserId) then
+				local partnerId = modelPartnerUserId
+				button(body, `Foto bersama {modelPartnerName or "teman"}`, green, function()
+					requestModelCapture(activeProjectId, "teman yang berpose", "Contoh: wajah dan lingkungan terlihat", 2, 14, partnerId, project.kind)
+				end)
+			else
+				local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+				local nearbyCount = 0
+				for _, candidate in Players:GetPlayers() do
+					local candidateRoot = candidate.Character and candidate.Character:FindFirstChild("HumanoidRootPart")
+					if candidate ~= player and root and candidateRoot and (candidateRoot.Position - root.Position).Magnitude <= 18 then
+						nearbyCount += 1
+						local targetUserId = candidate.UserId
+						button(body, `Undang {candidate.DisplayName} menjadi model`, green, function()
+							collaborationRemote:FireServer("Invite", activeProjectId, targetUserId)
+						end)
+					end
+				end
+				if nearbyCount == 0 then
+					line(if isPark then "Dekati teman di Taman Literasi untuk mengundangnya berpose." else "Dekati teman di meja bistro untuk mengundangnya berpose.")
+				end
+			end
+		end
+		local coverNames = { Facade = "depan kafe", Coffee = "gelas kopi", Model = "model", Panorama = "panorama", Plants = "detail tanaman" }
+		local cover = coverNames[project.cover] or project.cover
 		line(`Foto utama: {cover} · Nuansa {project.tone} · Kecerahan +{project.brightness}`, true)
 		line("Nilai komposisi 20 per foto, foto utama 10, nuansa 15, kecerahan 15.")
 		line(if photos.Model then "Edit dan kirim di komputer Studio lantai atas." else `Tujuan: {destinations[project.destination][1]}`, true)
@@ -291,8 +468,13 @@ render = function()
 		local status = player:GetAttribute(Rupiah.STATUS_ATTRIBUTE)
 		if status == "Ready" then
 			button(body, "Ambil Coffee Campaign", orange, function()
-				remote:FireServer("Accept")
+				remote:FireServer("Accept", "Cafe")
 			end)
+			if rep >= 100 then
+				button(body, "Ambil Weekend di Taman Literasi", green, function()
+					remote:FireServer("Accept", "Park")
+				end)
+			end
 		elseif status == "Temporary" then
 			line("Data sementara. Proyek berbayar ditunda karena progres belum bisa disimpan.", true)
 		else
@@ -324,20 +506,25 @@ local close = button(phone, "Tutup", green, toggle)
 close.Size = UDim2.fromOffset(76, 44)
 close.Position = UDim2.new(1, -86, 0, 8)
 
-remote.OnClientEvent:Connect(function(current, objective, requestId, ok, reason)
+remote.OnClientEvent:Connect(function(current, objective, requestId, ok, reason, modelUserId)
 	if objective == "ModelStart" then
 		local pending = pendingModelStart
 		project = current
 		JobEditor.setProject(project)
 		if pending and pending.requestId == requestId then
 			pendingModelStart = nil
-			if ok and phone.Visible and project and project.id == pending.projectId then
-				openCapture(pending.projectId, "Model", pending.label, pending.example, pending.minimum, pending.maximum)
+			local partnerStillReady = not pending.modelUserId or modelPartnerUserId == modelUserId
+			if ok and partnerStillReady and phone.Visible and project and project.id == pending.projectId then
+				openCapture(pending.projectId, "Model", pending.label, pending.example, pending.minimum, pending.maximum, modelUserId, pending.modelKind)
 			else
 				if ok then
 					remote:FireServer("StopModelPhoto", pending.projectId)
 				end
-				modelMessage = if reason == "project" then "Simpan dua foto objek sebelum meminta model." else "Pelanggan belum siap. Coba lagi sebentar."
+				modelMessage = if reason == "project" then "Simpan dua foto objek sebelum meminta model."
+					elseif reason == "consent" then "Teman belum menyetujui atau sudah berhenti berpose."
+					elseif reason == "distance" then "Dekatkan teman ke meja bistro."
+					elseif not partnerStillReady then "Teman sudah berhenti berpose."
+					else "Pelanggan belum siap. Coba lagi sebentar."
 			end
 		end
 		render()
@@ -347,6 +534,9 @@ remote.OnClientEvent:Connect(function(current, objective, requestId, ok, reason)
 		JobCamera.clear()
 		confirming = false
 		modelMessage = nil
+		collaborationMessage = nil
+		modelPartnerUserId = nil
+		modelPartnerName = nil
 		body.CanvasPosition = Vector2.zero
 	end
 	if pendingModelStart and (not current or pendingModelStart.projectId ~= current.id) then

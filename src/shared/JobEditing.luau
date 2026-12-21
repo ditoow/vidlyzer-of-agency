@@ -1,6 +1,6 @@
 local JobEditing = {}
 
-JobEditing.covers = { "Facade", "Coffee", "Model" }
+JobEditing.covers = { "Facade", "Coffee", "Model", "Panorama", "Plants" }
 JobEditing.tones = {
 	{ name = "Karamel", color = { 255, 218, 174 } },
 	{ name = "Madu", color = { 255, 232, 166 } },
@@ -24,7 +24,13 @@ for _, value in JobEditing.brightness do
 	brightness[value] = true
 end
 
-function JobEditing.isCover(value)
+function JobEditing.isCover(value, project)
+	if project and type(project.objectives) == "table" then
+		for _, objective in project.objectives do
+			if objective == value then return true end
+		end
+		return false
+	end
 	return covers[value] == true
 end
 
@@ -52,12 +58,13 @@ function JobEditing.score(project, draft)
 	if type(project.photos) ~= "table" then
 		return nil, "photos"
 	end
-	for _, objective in JobEditing.covers do
+	local objectives = if type(project.objectives) == "table" then project.objectives else { "Facade", "Coffee", "Model" }
+	for _, objective in objectives do
 		if project.photos[objective] ~= true then
 			return nil, "photos"
 		end
 	end
-	if not JobEditing.isCover(draft.cover) or project.photos[draft.cover] ~= true then
+	if not JobEditing.isCover(draft.cover, project) or project.photos[draft.cover] ~= true then
 		return nil, "cover"
 	end
 	if not JobEditing.isTone(draft.tone) then
@@ -66,7 +73,7 @@ function JobEditing.score(project, draft)
 	if not JobEditing.isBrightness(draft.brightness) then
 		return nil, "brightness"
 	end
-	if not JobEditing.isCover(project.cover) or not JobEditing.isTone(project.tone) or not JobEditing.isBrightness(project.brightness) then
+	if not JobEditing.isCover(project.cover, project) or not JobEditing.isTone(project.tone) or not JobEditing.isBrightness(project.brightness) then
 		return nil, "brief"
 	end
 

@@ -21,7 +21,7 @@ local function starsFor(score)
 	return 1
 end
 
-function JobSubmission.new(jobs, economy, editing)
+function JobSubmission.new(jobs, economy, editing, collaboration)
 	local service = {}
 
 	function service:submit(player, projectId, draft)
@@ -29,13 +29,14 @@ function JobSubmission.new(jobs, economy, editing)
 		if not project or project.id ~= projectId then
 			return nil, "project"
 		end
-		if type(project.scores) ~= "table" then
+		if type(project.scores) ~= "table" or type(project.photos) ~= "table" then
 			return nil, "photos"
 		end
 
+		local photoKeys = if type(project.objectives) == "table" then project.objectives else PHOTO_KEYS
 		local photoScores = {}
 		local composition = 0
-		for _, objective in PHOTO_KEYS do
+		for _, objective in photoKeys do
 			local score = project.scores[objective]
 			if not project.photos or project.photos[objective] ~= true or not validPhotoScore(score) then
 				return nil, "photos"
@@ -54,6 +55,7 @@ function JobSubmission.new(jobs, economy, editing)
 		local score = composition + editingScore
 		local stars = starsFor(score)
 		local qualityBonus = QUALITY_BONUSES[stars]
+		local collaborationBonus = if collaboration then collaboration.bonusFor(player, projectId) else 0
 		local reputation = if stars == 5 then 25 else 20
 		local result = {
 			projectId = projectId,
@@ -63,11 +65,12 @@ function JobSubmission.new(jobs, economy, editing)
 			composition = composition,
 			editing = editingScore,
 			photoScores = photoScores,
+			photoKeys = table.clone(photoKeys),
 			editingParts = editingParts,
 			baseFee = BASE_FEE,
 			qualityBonus = qualityBonus,
-			collaborationBonus = 0,
-			payout = BASE_FEE + qualityBonus,
+			collaborationBonus = collaborationBonus,
+			payout = BASE_FEE + qualityBonus + collaborationBonus,
 			reputation = reputation,
 		}
 

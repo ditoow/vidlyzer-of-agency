@@ -22,6 +22,17 @@ local world = folder({
 assert(JobTargets.resolve(world, "Model", 17) == customer, "model target follows the player's server-owned customer")
 assert(JobTargets.resolve(world, "Model", 18) == nil, "players cannot resolve another player's model target")
 assert(JobTargets.resolve(world, "Model") == nil, "model targets require an owner id")
+local parkSign, plantingBed = {}, {}
+local parkWorld = folder({
+	VidlyAgency = folder({
+		["11 Taman Literasi"] = folder({
+			Wayfinding = folder({ ["Sign Taman"] = parkSign }),
+			Paths = folder({ ["Planting bed"] = plantingBed }),
+		}),
+	}),
+})
+assert(JobTargets.resolve(parkWorld, "Panorama") == parkSign, "the park panorama resolves to its wayfinding sign")
+assert(JobTargets.resolve(parkWorld, "Plants") == plantingBed, "the plant detail resolves to the park bed")
 
 local player = {}
 local project = assert(Jobs.accept(player, "Ready"))
@@ -160,6 +171,48 @@ local startedForLeave, leaveTarget = modelPhoto.start(objectivePlayer, nextProje
 assert(startedForLeave and leaveTarget)
 Jobs.leave(objectivePlayer)
 assert(leaveTarget.destroyed and leaveTarget.pose == "" and released == 2, "leaving a session releases the customer pose")
+
+local photographer = { UserId = 610 }
+local consentingPlayer = { UserId = 611 }
+local consentProject = assert(Jobs.accept(photographer, "Ready"))
+assert(Jobs.save(photographer, consentProject.id, "Coffee"))
+assert(Jobs.save(photographer, consentProject.id, "Facade"))
+local consentTarget = { Name = "FriendCharacter" }
+local consentPhoto = JobModelPhoto.new(Jobs, {
+	resolve = function(_, modelPlayer)
+		return if modelPlayer == consentingPlayer then consentTarget else nil
+	end,
+	create = function(_, modelPlayer)
+		assert(modelPlayer == consentingPlayer, "the consented player is the server target")
+		return consentTarget
+	end,
+	setPose = function(target, pose) target.pose = pose end,
+	destroy = function(_, target, modelPlayer)
+		assert(modelPlayer == consentingPlayer)
+		target.destroyed = true
+	end,
+	measure = function(_, target)
+		assert(target == consentTarget)
+		return measurement(0, 10, true, true)
+	end,
+}, scoreComposition)
+assert(Jobs.save(photographer, consentProject.id, "Coffee", 16))
+assert(Jobs.save(photographer, consentProject.id, "Facade", 16))
+local consentStarted, targetForFriend = consentPhoto.start(photographer, consentProject.id, consentingPlayer)
+assert(consentStarted and targetForFriend == consentTarget and consentTarget.pose == "WatchCup")
+local consentSaved, _, _, savedUserId = consentPhoto.save(photographer, consentProject.id, {})
+assert(consentSaved and savedUserId == consentingPlayer.UserId, "the accepted model id follows a saved photo")
+assert(consentPhoto.releaseForModel(consentingPlayer) == 1 and consentTarget.destroyed)
+assert(not consentPhoto.save(photographer, consentProject.id, {}), "a departing model cannot be photographed")
+
+local parkPhotographer = { UserId = 612 }
+local parkProject = assert(Jobs.accept(parkPhotographer, "Ready", "Park", 100))
+assert(not modelPhoto.start(parkPhotographer, parkProject.id), "the park model waits for both park photos")
+assert(Jobs.save(parkPhotographer, parkProject.id, "Plants", 14))
+assert(Jobs.save(parkPhotographer, parkProject.id, "Panorama", 15))
+local parkModelStarted, parkModelTarget = modelPhoto.start(parkPhotographer, parkProject.id)
+assert(parkModelStarted and parkModelTarget and parkModelTarget.pose == "Relax", "the shared model flow uses the relaxed park pose")
+assert(modelPhoto.release(parkPhotographer, parkProject.id))
 
 local racePlayer = { UserId = 509 }
 local raceProject = assert(Jobs.accept(racePlayer, "Ready"))

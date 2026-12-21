@@ -32,7 +32,7 @@ function JobEditorState:open(photoProvider)
 	if not self.project or not self.draft or type(photoProvider) ~= "function" then
 		return false, "project"
 	end
-	for _, objective in PHOTO_IDS do
+	for _, objective in self.project.objectives or PHOTO_IDS do
 		local photo = photoProvider(objective)
 		if not photo or type(photo.image) ~= "string" or photo.image == "" then
 			return false, "photos"
@@ -51,7 +51,7 @@ function JobEditorState:isOpen()
 end
 
 function JobEditorState:setCover(cover, photoProvider)
-	if not self.opened or not self.editing.isCover(cover) then
+	if not self.opened or not self.editing.isCover(cover, self.project) then
 		return false
 	end
 	local photo = if type(photoProvider) == "function" then photoProvider(cover) else nil

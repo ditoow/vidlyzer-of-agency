@@ -111,4 +111,63 @@ local failureService = JobSubmission.new(failureJobs, failureEconomy, JobEditing
 local failed, reason = failureService:submit({}, project.id, makeDraft(project, true))
 assert(not failed and reason == "data")
 assert(not completedAfterAwardFailure, "failed economy award must keep the project active")
+
+local collaborationProject = {
+	id = 101,
+	photos = { Facade = true, Coffee = true, Model = true },
+	scores = { Facade = 20, Coffee = 15, Model = 10 },
+	cover = "Facade",
+	tone = "Karamel",
+	brightness = 10,
+}
+local collaborationAwards = {}
+local collaborationJobs = {
+	get = function() return collaborationProject end,
+	complete = function(_, _, grant)
+		if grant and grant() ~= true then return false end
+		return true
+	end,
+}
+local collaborationEconomy = {
+	award = function(player, amount, reputation)
+		table.insert(collaborationAwards, { player = player, amount = amount, reputation = reputation })
+		return true
+	end,
+}
+local collaboration = { bonusFor = function() return 8000 end }
+local collaborationService = JobSubmission.new(collaborationJobs, collaborationEconomy, JobEditing, collaboration)
+local collaborationResult = assert(collaborationService:submit({}, collaborationProject.id, makeDraft(collaborationProject, true)))
+assert(collaborationResult.score == 85 and collaborationResult.collaborationBonus == 8000)
+assert(collaborationResult.payout == 57000 and collaborationAwards[1].amount == 57000)
+assert(collaborationAwards[1].reputation == 20, "collaboration does not change quality reputation")
+
+local parkProject = {
+	id = 102,
+	kind = "Park",
+	objectives = { "Panorama", "Plants", "Model" },
+	photos = { Panorama = true, Plants = true, Model = true },
+	scores = { Panorama = 20, Plants = 15, Model = 10 },
+	cover = "Panorama",
+	tone = "Asli",
+	brightness = 20,
+}
+local parkAwards = {}
+local parkSubmission = JobSubmission.new({
+	get = function() return parkProject end,
+	complete = function(_, _, grant) return not grant or grant() == true end,
+}, {
+	award = function(_, amount, reputation)
+		table.insert(parkAwards, { amount = amount, reputation = reputation })
+		return true
+	end,
+}, JobEditing)
+local parkResult = assert(parkSubmission:submit({}, parkProject.id, {
+	projectId = parkProject.id,
+	cover = "Panorama",
+	tone = "Asli",
+	brightness = 20,
+}))
+assert(parkResult.photoScores.Panorama == 20 and parkResult.photoScores.Plants == 15)
+assert(parkResult.photoKeys[1] == "Panorama" and parkResult.payout == 49000)
+assert(parkAwards[1].amount == 49000 and parkAwards[1].reputation == 20, "park rewards match the first project")
 print("Job submission thresholds and idempotency passed")

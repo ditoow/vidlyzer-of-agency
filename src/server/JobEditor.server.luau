@@ -6,8 +6,9 @@ local Jobs = require(script.Parent.Jobs)
 local JobEditorAccess = require(script.Parent.JobEditorAccess)
 local EconomyService = require(script.Parent.EconomyService)
 local JobSubmission = require(script.Parent.JobSubmission)
+local JobCollaboration = require(script.Parent.JobCollaborationService)
 local JobEditing = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("JobEditing"))
-local submission = JobSubmission.new(Jobs, EconomyService, JobEditing)
+local submission = JobSubmission.new(Jobs, EconomyService, JobEditing, JobCollaboration)
 
 local remote = ReplicatedStorage:FindFirstChild("VidlyJobEditor")
 if not remote then

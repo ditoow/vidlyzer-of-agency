@@ -46,6 +46,16 @@ const editorAccess = read("tests/JobEditorAccess.luau").replace(
 	`local JobEditorAccess = ${inlineModule("src/server/JobEditorAccess.luau")}`,
 );
 await vm.loadstring(editorAccess, "JobEditorAccess", true)();
+const collaboration = read("tests/JobCollaboration.luau")
+	.replace(
+		'local Jobs = require("../src/server/Jobs")',
+		`local Jobs = ${inlineModule("src/server/Jobs.luau")}`,
+	)
+	.replace(
+		'local JobCollaboration = require("../src/server/JobCollaboration")',
+		`local JobCollaboration = ${inlineModule("src/server/JobCollaboration.luau")}`,
+	);
+await vm.loadstring(collaboration, "JobCollaboration", true)();
 const submission = read("tests/JobSubmission.luau")
 	.replace(
 		'local JobEditing = require("../src/shared/JobEditing")',

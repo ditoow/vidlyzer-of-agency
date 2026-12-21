@@ -266,6 +266,12 @@ local function buildGui()
 		light.BackgroundTransparency = 1 - math.abs(draft.brightness) / 100
 		target.Text = `Brief: utama {activeProject.cover}  ·  {activeProject.tone}  ·  {if activeProject.brightness > 0 then "+" else ""}{activeProject.brightness}%\nPilihan: {draft.cover}  ·  {draft.tone}  ·  {if draft.brightness > 0 then "+" else ""}{draft.brightness}%`
 		for objective, button in coverButtons do
+			local available = JobEditing.isCover(objective, activeProject)
+			button.Visible = available
+			button.Size = if available then UDim2.new(1, 0, 0, 42) else UDim2.new(1, 0, 0, 0)
+			if not available then
+				continue
+			end
 			local selected = draft.cover == objective
 			button.BackgroundColor3 = if selected then orange else green
 			button.TextColor3 = if selected then green else cream
@@ -391,8 +397,18 @@ function JobEditor.showResult(result)
 	end
 
 	line(string.format("Nilai akhir %d/100", result.score), true)
-	line(string.format("Foto: depan %d/20 · kopi %d/20 · model %d/20",
-		result.photoScores.Facade, result.photoScores.Coffee, result.photoScores.Model))
+	local photoNames = {
+		Facade = "depan",
+		Coffee = "kopi",
+		Model = "model",
+		Panorama = "panorama",
+		Plants = "tanaman",
+	}
+	local photoLines = {}
+	for _, objective in result.photoKeys or { "Facade", "Coffee", "Model" } do
+		table.insert(photoLines, string.format("%s %d/20", photoNames[objective] or objective, result.photoScores[objective]))
+	end
+	line("Foto: " .. table.concat(photoLines, " · "))
 	line(string.format("Editing: foto utama %d/10 · warna %d/15 · kecerahan %d/15",
 		result.editingParts.cover, result.editingParts.tone, result.editingParts.brightness))
 	line("Bayaran dasar  " .. Rupiah.format(result.baseFee))

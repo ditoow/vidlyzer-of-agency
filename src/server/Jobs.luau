@@ -3,6 +3,10 @@ local active = {}
 local serial = 0
 local variation = {}
 local listeners = {}
+local JOB_OBJECTIVES = {
+	Cafe = { "Facade", "Coffee", "Model" },
+	Park = { "Panorama", "Plants", "Model" },
+}
 
 function Jobs.onChanged(listener)
 	table.insert(listeners, listener)
@@ -18,21 +22,29 @@ function Jobs.get(player)
 	return active[player]
 end
 
-function Jobs.accept(player, status)
+function Jobs.accept(player, status, kind, reputation)
 	if status ~= "Ready" or active[player] then
+		return nil
+	end
+	kind = if kind == nil then "Cafe" else kind
+	local validReputation = type(reputation) == "number" and reputation == reputation and reputation >= 100 and reputation < math.huge
+	if not JOB_OBJECTIVES[kind] or (kind == "Park" and not validReputation) then
 		return nil
 	end
 	serial += 1
 	variation[player] = not variation[player]
 	local warm = variation[player]
+	local objectives = table.clone(JOB_OBJECTIVES[kind])
 	local project = {
 		id = serial,
+		kind = kind,
+		objectives = objectives,
 		photos = {},
 		scores = {},
-		name = "Coffee Campaign",
-		destination = "Cafe",
-		cover = if warm then "Coffee" else "Facade",
-		tone = if warm then "Karamel" else "Madu",
+		name = if kind == "Park" then "Weekend di Taman Literasi" else "Coffee Campaign",
+		destination = if kind == "Park" then "ParkPanorama" else "Cafe",
+		cover = if kind == "Park" then (if warm then "Panorama" else "Plants") else (if warm then "Coffee" else "Facade"),
+		tone = if warm then "Karamel" else if kind == "Park" then "Asli" else "Madu",
 		brightness = if warm then 10 else 20,
 	}
 	active[player] = project
@@ -63,8 +75,10 @@ function Jobs.complete(player, id, grant)
 	if not project or project.id ~= id or type(project.photos) ~= "table" then
 		return false
 	end
-	if not (project.photos.Facade and project.photos.Coffee and project.photos.Model) then
-		return false
+	for _, objective in project.objectives or JOB_OBJECTIVES.Cafe do
+		if project.photos[objective] ~= true then
+			return false
+		end
 	end
 	if grant ~= nil and type(grant) ~= "function" then
 		return false
@@ -78,7 +92,6 @@ function Jobs.complete(player, id, grant)
 end
 -- Only call after the server validates a shot and the player chooses Save.
 function Jobs.save(player, id, objective, score)
-	if objective ~= "Coffee" and objective ~= "Facade" and objective ~= "Model" then return false end
 	if score ~= nil and (type(score) ~= "number" or score % 1 ~= 0 or score < 0 or score > 20) then
 		return false
 	end
@@ -86,22 +99,37 @@ function Jobs.save(player, id, objective, score)
 	if not project or project.id ~= id then
 		return false
 	end
+	local allowed = false
+	for _, key in project.objectives or JOB_OBJECTIVES.Cafe do
+		if key == objective then
+			allowed = true
+			break
+		end
+	end
+	if not allowed then
+		return false
+	end
 	local photos = project.photos
 	if objective == "Model" then
-		if not (photos.Coffee and photos.Facade) then
-			return false
+		for _, key in project.objectives or JOB_OBJECTIVES.Cafe do
+			if key ~= "Model" and photos[key] ~= true then
+				return false
+			end
 		end
-	elseif objective ~= "Coffee" and objective ~= "Facade" then
-		return false
 	end
 	photos[objective] = true
 	if score ~= nil then project.scores[objective] = score end
 	if photos.Model then
 		project.destination = "Studio"
-	elseif photos.Coffee and photos.Facade then
-		project.destination = "Bistro"
-	elseif photos.Facade then
-		project.destination = "Coffee"
+	else
+		local first, second = project.objectives[1], project.objectives[2]
+		if photos[first] and photos[second] then
+			project.destination = if project.kind == "Park" then "ParkModel" else "Bistro"
+		elseif photos[first] then
+			project.destination = if project.kind == "Park" then "Plants" else "Coffee"
+		else
+			project.destination = if project.kind == "Park" then "Panorama" else "Cafe"
+		end
 	end
 	notify(player)
 	return true

@@ -1,15 +1,19 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local CollectionService = game:GetService("CollectionService")
 local Rupiah = require(ReplicatedStorage.Shared.Rupiah)
 local NpcScript = require(ReplicatedStorage.Shared.NpcScript)
 local JobTargets = require(ReplicatedStorage.Shared.JobTargets)
 local Jobs = require(script.Parent.Jobs)
 local NpcActor = require(script.Parent.NpcActor)
 local JobModelPhoto = require(script.Parent.JobModelPhoto)
+local collaboration = require(script.Parent.JobCollaborationService)
 local scoreComposition = require(script.Parent.JobComposition)
 
 local remote = Instance.new("RemoteEvent")
 remote.Name = "VidlyJobs"
+local collaborationRemote = Instance.new("RemoteEvent")
+collaborationRemote.Name = "VidlyJobCollab"
 
 local function send(player, project)
 	if player.Parent == Players then
@@ -18,6 +22,62 @@ local function send(player, project)
 end
 
 local photoActors = {}
+local friendPoseStates = {}
+
+local function prepareFriendTarget(modelPlayer, kind)
+	if modelPlayer.Parent ~= Players then
+		return nil, "player"
+	end
+	local character = modelPlayer.Character
+	if not character or not character:IsDescendantOf(workspace) then
+		return nil, "character"
+	end
+	if friendPoseStates[character] then
+		return character
+	end
+	local cup
+	if kind ~= "Park" then
+		cup = NpcActor.attachProp(character, "Cup")
+		if not cup then
+			return nil, "model"
+		end
+		for _, part in cup:GetDescendants() do
+			if part:IsA("BasePart") then
+				part.CanQuery = true
+			end
+		end
+	end
+	local hasTag = CollectionService:HasTag(character, NpcScript.CHARACTER_TAG)
+	friendPoseStates[character] = {
+		cup = cup,
+		hadTag = hasTag,
+		oldPose = character:GetAttribute(NpcScript.POSE_ATTRIBUTE),
+	}
+	if not hasTag then
+		CollectionService:AddTag(character, NpcScript.CHARACTER_TAG)
+	end
+	character:SetAttribute(NpcScript.POSE_ATTRIBUTE, if kind == "Park" then "Relax" else "WatchCup")
+	return character
+end
+
+local function releaseFriendTarget(target)
+	local state = friendPoseStates[target]
+	if not state then
+		return
+	end
+	friendPoseStates[target] = nil
+	if state.cup and state.cup.Parent then
+		state.cup:Destroy()
+	end
+	if state.oldPose == nil then
+		target:SetAttribute(NpcScript.POSE_ATTRIBUTE, nil)
+	else
+		target:SetAttribute(NpcScript.POSE_ATTRIBUTE, state.oldPose)
+	end
+	if not state.hadTag and CollectionService:HasTag(target, NpcScript.CHARACTER_TAG) then
+		CollectionService:RemoveTag(target, NpcScript.CHARACTER_TAG)
+	end
+end
 
 local function ensureFolder(parent, name)
 	local folder = parent:FindFirstChild(name)
@@ -41,15 +101,18 @@ local function clearEmptyPhotoFolders(ownerFolder)
 end
 
 local function createModelTarget(player)
-	local coffee = JobTargets.resolve(workspace, "Coffee")
-	if not coffee or not (coffee:IsA("BasePart") or coffee:IsA("Model")) then
+	local project = Jobs.get(player)
+	local locationObjective = if project and project.kind == "Park" then "Plants" else "Coffee"
+	local location = JobTargets.resolve(workspace, locationObjective)
+	if not location or not (location:IsA("BasePart") or location:IsA("Model")) then
 		return nil, "object"
 	end
 
-	local coffeePosition = coffee:GetPivot().Position
-	local floorOrigin = coffeePosition + Vector3.new(-4, 12, 0)
+	local locationPosition = location:GetPivot().Position
+	local offset = if project and project.kind == "Park" then Vector3.new(0, 0, 8) else Vector3.new(-4, 0, 0)
+	local floorOrigin = locationPosition + offset + Vector3.new(0, 12, 0)
 	local floorHit = workspace:Raycast(floorOrigin, Vector3.new(0, -32, 0))
-	local floorPosition = if floorHit then floorHit.Position else coffeePosition - Vector3.new(4, 3, 0)
+	local floorPosition = if floorHit then floorHit.Position else locationPosition + offset - Vector3.new(0, 3, 0)
 	local rootFolder = ensureFolder(workspace, "VidlyJobModels")
 	local ownerFolder = ensureFolder(rootFolder, tostring(player.UserId))
 	local oldTarget = ownerFolder:FindFirstChild("Customer")
@@ -62,17 +125,19 @@ local function createModelTarget(player)
 		actor = NpcActor.new(NpcScript.cast[1], { bottom = Vector3.zero, top = Vector3.zero })
 		actor.model.Name = "Customer"
 		actor:enter(floorPosition, ownerFolder)
-		actor:face(coffeePosition)
-		actor:hold("Cup")
-		local heldCup = actor.model:FindFirstChild("Cup")
-		if heldCup then
-			for _, part in heldCup:GetDescendants() do
-				if part:IsA("BasePart") then
-					part.CanQuery = true
+		actor:face(locationPosition)
+		if not (project and project.kind == "Park") then
+			actor:hold("Cup")
+			local heldCup = actor.model:FindFirstChild("Cup")
+			if heldCup then
+				for _, part in heldCup:GetDescendants() do
+					if part:IsA("BasePart") then
+						part.CanQuery = true
+					end
 				end
 			end
 		end
-		actor:setPose("WatchCup")
+		actor:setPose(if project and project.kind == "Park" then "Relax" else "WatchCup")
 		return actor.model
 	end)
 	if not ok or not target then
@@ -115,7 +180,7 @@ local MODEL_SAMPLES = {
 	Vector3.new(0, 0, -0.45), Vector3.new(0, 0, 0.45),
 }
 
-local function measureModelPhoto(player, target, frame)
+local function measureModelPhoto(player, target, frame, project)
 	if type(frame) ~= "table" then
 		return nil, "camera"
 	end
@@ -133,12 +198,17 @@ local function measureModelPhoto(player, target, frame)
 		end
 	end
 
+	local parkPose = project and project.kind == "Park"
 	local face = target:FindFirstChild("Head")
-	local cup = target:FindFirstChild("Cup")
-	if not face or not face:IsA("BasePart") or not cup or not cup:IsA("Model") then
+	local subject = if parkPose then (target:FindFirstChild("UpperTorso") or target:FindFirstChild("Torso") or target:FindFirstChild("HumanoidRootPart"))
+		else target:FindFirstChild("Cup")
+	if not face or not face:IsA("BasePart") or not subject
+		or (parkPose and not subject:IsA("BasePart"))
+		or (not parkPose and not subject:IsA("Model"))
+	then
 		return nil, "object"
 	end
-	local center = JobTargets.center(target, "Model")
+	local center = JobTargets.center(target, "Model", if parkPose then "Park" else nil)
 	if not center then
 		return nil, "object"
 	end
@@ -157,7 +227,7 @@ local function measureModelPhoto(player, target, frame)
 			local hit = workspace:Raycast(cameraFrame.Position, point - cameraFrame.Position, params)
 			local visible = false
 			if hit then
-				visible = if kind == "Face" then hit.Instance == face else hit.Instance:IsDescendantOf(cup)
+				visible = if kind == "Face" then hit.Instance == face else hit.Instance:IsDescendantOf(subject)
 			end
 			if visible then
 				clearCount += 1
@@ -171,9 +241,13 @@ local function measureModelPhoto(player, target, frame)
 	end
 
 	sample(face, "Face")
-	for _, part in cup:GetDescendants() do
-		if part:IsA("BasePart") then
-			sample(part, "Cup")
+	if parkPose then
+		sample(subject, "Subject")
+	else
+		for _, part in subject:GetDescendants() do
+			if part:IsA("BasePart") then
+				sample(part, "Cup")
+			end
 		end
 	end
 	if #samples == 0 then
@@ -191,40 +265,92 @@ local function measureModelPhoto(player, target, frame)
 	}
 end
 
+collaboration.setPartnerEnded(function(owner, targetUserId, projectId, reason)
+	local target = Players:GetPlayerByUserId(targetUserId)
+	if target then
+		collaborationRemote:FireClient(target, "RoleEnded", owner.DisplayName, projectId, reason)
+	end
+	if owner.Parent == Players then
+		collaborationRemote:FireClient(owner, "PartnerLeft", projectId, targetUserId, reason)
+	end
+end)
+
 local modelPhoto = JobModelPhoto.new(Jobs, {
-	resolve = function(player)
+	resolve = function(player, modelPlayer)
+		if modelPlayer then
+			return modelPlayer.Character
+		end
 		return JobTargets.resolve(workspace, "Model", player.UserId)
 	end,
-	create = createModelTarget,
+	create = function(player, modelPlayer)
+		if modelPlayer then
+			if not collaboration.isNearby(player, modelPlayer) then
+				return nil, "distance"
+			end
+			local project = Jobs.get(player)
+			return prepareFriendTarget(modelPlayer, project and project.kind)
+		end
+		return createModelTarget(player)
+	end,
 	setPose = function(target, pose)
 		target:SetAttribute(NpcScript.POSE_ATTRIBUTE, pose)
 	end,
-	destroy = releaseModelTarget,
+	destroy = function(player, target, modelPlayer)
+		if modelPlayer then
+			releaseFriendTarget(target)
+		else
+			releaseModelTarget(player, target)
+		end
+	end,
 	measure = measureModelPhoto,
 }, scoreComposition)
 
 Jobs.onChanged(send)
-Players.PlayerRemoving:Connect(Jobs.leave)
+Players.PlayerRemoving:Connect(function(leavingPlayer)
+	collaboration.playerRemoving(leavingPlayer)
+	modelPhoto.releaseForModel(leavingPlayer)
+	Jobs.leave(leavingPlayer)
+end)
 
-remote.OnServerEvent:Connect(function(player, action, id, confirmed)
+remote.OnServerEvent:Connect(function(player, action, id, confirmed, selectedModelUserId)
 	if player.Parent ~= Players then
 		return
 	end
 	if action == "StartModelPhoto" then
 		local requestId = confirmed
 		local ok, reason = false, "invalid"
+		local selectedUserId
 		if type(requestId) == "string" and #requestId > 0 and #requestId <= 64 then
-			local started, targetOrReason = modelPhoto.start(player, id)
-			ok = started
-			reason = if started then nil else targetOrReason
+			local modelPlayer
+			if selectedModelUserId ~= nil then
+				if type(selectedModelUserId) == "number" and selectedModelUserId % 1 == 0 then
+					modelPlayer = collaboration.partner(player, id)
+					if not modelPlayer or modelPlayer.UserId ~= selectedModelUserId then
+						reason = "consent"
+					end
+				else
+					reason = "consent"
+				end
+			end
+			if selectedModelUserId == nil or modelPlayer then
+				local started, targetOrReason = modelPhoto.start(player, id, modelPlayer)
+				ok = started
+				reason = if started then nil else targetOrReason
+				selectedUserId = if started and modelPlayer then modelPlayer.UserId else nil
+			end
 		end
-		remote:FireClient(player, Jobs.get(player), "ModelStart", requestId, ok, reason)
+		remote:FireClient(player, Jobs.get(player), "ModelStart", requestId, ok, reason, selectedUserId)
 		return
 	elseif action == "StopModelPhoto" then
 		modelPhoto.release(player, id)
 		return
 	elseif action == "Accept" then
-		if Jobs.accept(player, player:GetAttribute(Rupiah.STATUS_ATTRIBUTE)) then
+		if Jobs.accept(
+			player,
+			player:GetAttribute(Rupiah.STATUS_ATTRIBUTE),
+			id,
+			player:GetAttribute(Rupiah.REPUTATION_ATTRIBUTE)
+		) then
 			return
 		end
 	elseif action == "Cancel" then
@@ -237,6 +363,56 @@ remote.OnServerEvent:Connect(function(player, action, id, confirmed)
 	send(player, Jobs.get(player))
 end)
 
+collaborationRemote.OnServerEvent:Connect(function(player, action, projectId, value)
+	if player.Parent ~= Players then
+		return
+	end
+	if action == "Invite" then
+		if type(value) ~= "number" or value % 1 ~= 0 or type(projectId) ~= "number" then
+			return
+		end
+		local target = Players:GetPlayerByUserId(value)
+		local invitation, reason = collaboration.invite(player, target, projectId)
+		if not invitation then
+			local messages = {
+				project = "Simpan dua foto objek sebelum mengundang model.",
+				distance = "Ajak teman yang berada di dekat meja bistro.",
+				busy = "Teman itu sedang menerima undangan lain.",
+				pending = "Tunggu jawaban undangan sebelumnya.",
+			}
+			collaborationRemote:FireClient(player, "Status", projectId, messages[reason] or "Teman belum bisa diundang.")
+			return
+		end
+		collaborationRemote:FireClient(target, "Incoming", invitation.token, player.DisplayName, projectId, invitation.eligible, invitation.cooldown)
+		collaborationRemote:FireClient(player, "Status", projectId, `Undangan dikirim ke {target.DisplayName}.`)
+	elseif action == "Respond" then
+		local token = projectId
+		local accept = value
+		if type(token) ~= "string" or type(accept) ~= "boolean" then
+			return
+		end
+		local owner, response, eligible, cooldown = collaboration.respond(player, token, accept)
+		if not owner or owner.Parent ~= Players then
+			return
+		end
+		local project = Jobs.get(owner)
+		local activeProjectId = project and project.id
+		if response == "accepted" and activeProjectId then
+			collaborationRemote:FireClient(owner, "Partner", activeProjectId, player.UserId, player.DisplayName, eligible, cooldown)
+			collaborationRemote:FireClient(player, "RoleStarted", owner.DisplayName, activeProjectId)
+		elseif response == "declined" then
+			collaborationRemote:FireClient(owner, "Status", activeProjectId, `{player.DisplayName} menolak undangan.`)
+		else
+			collaborationRemote:FireClient(owner, "Status", activeProjectId, "Undangan kedaluwarsa atau kalian sudah terlalu jauh.")
+		end
+	elseif action == "Leave" then
+		local owner, activeProjectId = collaboration.endPartner(player)
+		if owner and activeProjectId then
+			modelPhoto.release(owner, activeProjectId)
+		end
+	end
+end)
+
 remote.OnServerEvent:Connect(function(player, action, projectId, objective, frame, requestId)
 	if action ~= "SavePhoto" then return end
 	local function reply(ok, reason, score)
@@ -247,7 +423,25 @@ remote.OnServerEvent:Connect(function(player, action, projectId, objective, fram
 		return
 	end
 	if objective == "Model" then
-		local ok, reason, score = modelPhoto.save(player, projectId, frame)
+		local ok, reason, score, modelUserId = modelPhoto.save(player, projectId, frame)
+		if ok then
+			local modelPlayer = if modelUserId then Players:GetPlayerByUserId(modelUserId) else nil
+			local paid, paymentReason, cooldown = collaboration.photoSaved(player, projectId, modelPlayer)
+			local photographerBonus = collaboration.bonusFor(player, projectId)
+			if paid then
+				collaborationRemote:FireClient(player, "Status", projectId, "Model menerima Rp8.000. Bonus fotografer aktif selama foto ini tetap dipakai.")
+			elseif photographerBonus > 0 then
+				collaborationRemote:FireClient(player, "Status", projectId, "Foto model yang sudah dibayar tetap dipakai; bonus fotografer Rp8.000 masih aktif.")
+			elseif modelPlayer and paymentReason == "data" then
+				collaborationRemote:FireClient(player, "Status", projectId, "Foto tersimpan, tetapi saldo model belum siap untuk bonus.")
+			elseif modelPlayer and cooldown and cooldown > 0 then
+				collaborationRemote:FireClient(player, "Status", projectId, `Cooldown teman ini masih {math.ceil(cooldown)} detik; foto tetap tersimpan tanpa bonus.`)
+			elseif modelPlayer then
+				collaborationRemote:FireClient(player, "Status", projectId, "Foto tersimpan. Hanya satu model menerima bayaran per proyek; foto ini belum mendapat bonus fotografer.")
+			else
+				collaborationRemote:FireClient(player, "Status", projectId, "Foto NPC tersimpan. Bonus fotografer tidak aktif untuk foto akhir ini.")
+			end
+		end
 		reply(ok, reason, score)
 		return
 	end
@@ -305,3 +499,4 @@ remote.OnServerEvent:Connect(function(player, action, projectId, objective, fram
 end)
 
 remote.Parent = ReplicatedStorage
+collaborationRemote.Parent = ReplicatedStorage

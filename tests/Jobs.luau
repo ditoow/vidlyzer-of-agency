@@ -42,8 +42,9 @@ assert(not next(fresh.photos))
 
 local destination
 Jobs.onChanged(function(owner, project)
-	assert(owner == other)
-	destination = project and project.destination
+	if owner == other then
+		destination = project and project.destination
+	end
 end)
 assert(Jobs.save(other, fresh.id, "Facade"))
 assert(destination == "Coffee")
@@ -92,3 +93,25 @@ assert(not Jobs.complete(other, finalProject.id, function()
 	return true
 end), "completed project cannot be paid twice")
 assert(grantCalls == 2)
+
+local gardenPlayer = {}
+assert(not Jobs.accept(gardenPlayer, "Ready", "Park", 99), "the garden brief stays locked at 99 reputation")
+assert(not Jobs.accept(gardenPlayer, "Ready", "Park", 99.9), "fractional reputation below 100 does not unlock the brief")
+local garden = assert(Jobs.accept(gardenPlayer, "Ready", "Park", 100))
+assert(garden.name == "Weekend di Taman Literasi" and garden.kind == "Park")
+assert(garden.objectives[1] == "Panorama" and garden.objectives[2] == "Plants" and garden.objectives[3] == "Model")
+assert(garden.destination == "ParkPanorama")
+assert(garden.cover == "Panorama" or garden.cover == "Plants", "the brief only selects an available park photo")
+assert(not Jobs.save(gardenPlayer, garden.id, "Facade"), "the garden project rejects cafe objectives")
+assert(not Jobs.save(gardenPlayer, garden.id, "Model"), "the pose waits until both park photos are saved")
+assert(Jobs.save(gardenPlayer, garden.id, "Plants", 17))
+assert(Jobs.get(gardenPlayer).destination == "Panorama", "the second photo stays available after the first")
+assert(not Jobs.save(gardenPlayer, garden.id, "Model"))
+assert(Jobs.save(gardenPlayer, garden.id, "Panorama", 18))
+assert(Jobs.get(gardenPlayer).destination == "ParkModel")
+assert(Jobs.save(gardenPlayer, garden.id, "Model", 16))
+assert(Jobs.get(gardenPlayer).destination == "Studio")
+assert(Jobs.complete(gardenPlayer, garden.id), "garden projects use the same completion flow")
+local repeatGarden = assert(Jobs.accept(gardenPlayer, "Ready", "Park", 100))
+assert(repeatGarden.cover ~= garden.cover and repeatGarden.tone ~= garden.tone and repeatGarden.brightness ~= garden.brightness,
+	"repeat park briefs vary cover, tone, and brightness")

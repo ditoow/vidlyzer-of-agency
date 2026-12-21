@@ -73,4 +73,30 @@ assert(changedDraft.projectId == 18 and changedDraft.cover == "Facade" and chang
 state:setProject(nil)
 assert(state:getDraft() == nil and not state:isOpen(), "ending a project clears its local editor draft")
 
+local park = {
+	id = 19,
+	kind = "Park",
+	objectives = { "Panorama", "Plants", "Model" },
+	photos = { Panorama = true, Plants = true, Model = true },
+	cover = "Panorama",
+	tone = "Asli",
+	brightness = 20,
+}
+local parkState = JobEditorState.new(JobEditing)
+parkState:setProject(park)
+local parkPhotos = { Panorama = true, Plants = true, Model = true }
+local function parkPhotoProvider(objective)
+	return if parkPhotos[objective] then { image = `local:{objective}` } else nil
+end
+assert(parkState:open(parkPhotoProvider), "the park editor opens with its three local photos")
+assert(not parkState:setCover("Facade", parkPhotoProvider), "the park editor rejects cafe photos")
+assert(parkState:setCover("Plants", parkPhotoProvider), "the park editor can use the plant detail as its cover")
+local parkScore = assert(JobEditing.score(park, {
+	projectId = park.id,
+	cover = "Panorama",
+	tone = "Asli",
+	brightness = 20,
+}))
+assert(parkScore == 40, "the park brief scores the same editing choices as the cafe brief")
+
 print("Job editor project changes passed")
