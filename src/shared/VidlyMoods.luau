@@ -1,5 +1,5 @@
 -- Environment presets are local to the viewer. No server replication or polling.
--- Soft Cozy Realism: Early Dusk ("Sore") default with warm amber pools & cool twilight depth.
+-- Senja shares the Sore preset.
 local Lighting = game:GetService("Lighting")
 local Terrain = workspace:FindFirstChildOfClass("Terrain")
 local rgb = Color3.fromRGB
@@ -40,40 +40,40 @@ local presets = {
         dofFar = 0.14,
     },
     Sore = {
-        -- Hyper-Realistic Warm Orange Sunset (Senja Hangat): photorealistic skybox + IBL + crisp-soft shadows
-        time = 17.28,
+        -- Warm sunlight and cooler skylight keep shaded streets legible.
+        time = 16.85,
         lat = 18,
-        sun = 2.65,
-        softness = 0.34,
-        ambient = rgb(94, 74, 68),
-        sky = rgb(138, 106, 94),
-        shiftTop = rgb(255, 186, 120),
-        shiftBot = rgb(136, 98, 92),
-        exposure = 0.02,
-        diffuse = 0.78,
-        specular = 0.85,
-        airDensity = 0.31,
-        airOffset = 0.16,
-        airColor = rgb(255, 194, 144),
-        airDecay = rgb(216, 134, 108),
-        airGlare = 0.62,
-        haze = 2.0,
-        cloudCover = 0.62,
-        cloudDensity = 0.64,
-        cloudColor = rgb(255, 204, 158),
-        tint = rgb(255, 240, 222),
-        ccBright = 0.01,
-        contrast = 0.09,
-        sat = 0.06,
-        bloomInt = 0.34,
-        bloomSize = 34,
-        bloomThr = 1.28,
-        rays = 0.20,
-        raySpread = 0.90,
+        sun = 2.45,
+        softness = 0.26,
+        ambient = rgb(61, 59, 67),
+        sky = rgb(111, 119, 137),
+        shiftTop = rgb(54, 29, 11),
+        shiftBot = rgb(8, 10, 16),
+        exposure = -0.08,
+        diffuse = 0.88,
+        specular = 0.92,
+        airDensity = 0.27,
+        airOffset = 0.10,
+        airColor = rgb(238, 224, 210),
+        airDecay = rgb(193, 149, 129),
+        airGlare = 0.24,
+        haze = 1.35,
+        cloudCover = 0.39,
+        cloudDensity = 0.40,
+        cloudColor = rgb(255, 233, 214),
+        tint = rgb(255, 249, 243),
+        ccBright = 0,
+        contrast = 0.045,
+        sat = -0.035,
+        bloomInt = 0.14,
+        bloomSize = 19,
+        bloomThr = 1.65,
+        rays = 0.055,
+        raySpread = 0.72,
         dofDist = 48,
         dofRad = 72,
-        dofFar = 0.16,
-        sunSize = 18,
+        dofFar = 0,
+        sunSize = 8,
         skybox = {
             Bk = "rbxassetid://653719502",
             Dn = "rbxassetid://653718790",
@@ -199,7 +199,7 @@ local function apply(name)
     sun.Spread = mood.raySpread
 
     local focus = effect("DepthOfFieldEffect")
-    focus.Enabled = true
+    focus.Enabled = mood.dofFar > 0
     focus.FocusDistance = mood.dofDist
     focus.InFocusRadius = mood.dofRad
     focus.NearIntensity = 0
