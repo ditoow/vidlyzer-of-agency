@@ -46,4 +46,14 @@ const editorAccess = read("tests/JobEditorAccess.luau").replace(
 	`local JobEditorAccess = ${inlineModule("src/server/JobEditorAccess.luau")}`,
 );
 await vm.loadstring(editorAccess, "JobEditorAccess", true)();
-console.log("Jobs, composition, camera, model objective, and editor tests passed");
+const submission = read("tests/JobSubmission.luau")
+	.replace(
+		'local JobEditing = require("../src/shared/JobEditing")',
+		`local JobEditing = ${inlineModule("src/shared/JobEditing.luau")}`,
+	)
+	.replace(
+		'local JobSubmission = require("../src/server/JobSubmission")',
+		`local JobSubmission = ${inlineModule("src/server/JobSubmission.luau")}`,
+	);
+await vm.loadstring(submission, "JobSubmission", true)();
+console.log("Jobs, composition, camera, model objective, editor, and submission tests passed");

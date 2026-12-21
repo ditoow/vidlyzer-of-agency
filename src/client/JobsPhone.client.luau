@@ -131,6 +131,8 @@ editorRemote.OnClientEvent:Connect(function(action, projectId, detail)
 		JobEditor.close()
 	elseif action == "Unavailable" then
 		JobEditor.showUnavailable(detail)
+	elseif action == "Result" then
+		JobEditor.showResult(detail)
 	end
 end)
 

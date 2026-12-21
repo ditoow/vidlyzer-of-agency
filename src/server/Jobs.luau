@@ -56,6 +56,26 @@ function Jobs.leave(player)
 	variation[player] = nil
 end
 
+-- Completion is only allowed after all three validated photos are saved. The optional
+-- transaction runs before the active project is cleared so a failed award remains retryable.
+function Jobs.complete(player, id, grant)
+	local project = active[player]
+	if not project or project.id ~= id or type(project.photos) ~= "table" then
+		return false
+	end
+	if not (project.photos.Facade and project.photos.Coffee and project.photos.Model) then
+		return false
+	end
+	if grant ~= nil and type(grant) ~= "function" then
+		return false
+	end
+	if grant and grant() ~= true then
+		return false
+	end
+	active[player] = nil
+	notify(player)
+	return true
+end
 -- Only call after the server validates a shot and the player chooses Save.
 function Jobs.save(player, id, objective, score)
 	if objective ~= "Coffee" and objective ~= "Facade" and objective ~= "Model" then return false end

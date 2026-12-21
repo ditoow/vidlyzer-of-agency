@@ -4,6 +4,10 @@ local RunService = game:GetService("RunService")
 
 local Jobs = require(script.Parent.Jobs)
 local JobEditorAccess = require(script.Parent.JobEditorAccess)
+local EconomyService = require(script.Parent.EconomyService)
+local JobSubmission = require(script.Parent.JobSubmission)
+local JobEditing = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("JobEditing"))
+local submission = JobSubmission.new(Jobs, EconomyService, JobEditing)
 
 local remote = ReplicatedStorage:FindFirstChild("VidlyJobEditor")
 if not remote then
@@ -116,16 +120,39 @@ Jobs.onChanged(function(player, project)
 	end
 end)
 
-remote.OnServerEvent:Connect(function(player, action, projectId)
-	if player.Parent ~= Players or action ~= "Close" then
+remote.OnServerEvent:Connect(function(player, action, projectId, draft)
+	if player.Parent ~= Players then
 		return
 	end
 	local active = activeEditors[player]
-	if active and active.projectId == projectId then
-		activeEditors[player] = nil
+	if action == "Close" then
+		if active and active.projectId == projectId then
+			activeEditors[player] = nil
+		end
+		return
 	end
+	if action ~= "Submit" then
+		return
+	end
+	if not active or active.projectId ~= projectId then
+		remote:FireClient(player, "Unavailable", projectId, "computer")
+		return
+	end
+	local root = rootPart(player)
+	local anchor = active.anchor
+	if not root or not anchor or not anchor:IsDescendantOf(workspace)
+		or (root.Position - anchor.Position).Magnitude > JobEditorAccess.maxDistance
+	then
+		closeEditor(player, "distance")
+		return
+	end
+	local result, reason = submission:submit(player, projectId, draft)
+	if not result then
+		remote:FireClient(player, "Unavailable", projectId, reason)
+		return
+	end
+	remote:FireClient(player, "Result", projectId, result)
 end)
-
 Players.PlayerRemoving:Connect(function(player)
 	activeEditors[player] = nil
 end)

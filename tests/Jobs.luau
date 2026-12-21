@@ -68,3 +68,27 @@ assert(Jobs.save(other, scored.id, "Coffee", 20))
 assert(Jobs.get(other).scores.Coffee == 20 and destination == "Cafe")
 assert(Jobs.cancel(other, scored.id, true))
 assert(not next(Jobs.accept(other, "Ready").scores))
+
+assert(Jobs.cancel(other, Jobs.get(other).id, true))
+local finalProject = assert(Jobs.accept(other, "Ready"))
+assert(not Jobs.complete(other, finalProject.id), "project must have all photos before completion")
+assert(Jobs.save(other, finalProject.id, "Facade", 0))
+assert(Jobs.save(other, finalProject.id, "Coffee", 0))
+assert(not Jobs.complete(other, finalProject.id), "model photo gates completion")
+assert(Jobs.save(other, finalProject.id, "Model", 0))
+local grantCalls = 0
+assert(not Jobs.complete(other, finalProject.id, function()
+	grantCalls += 1
+	return false
+end), "failed reward must leave the project retryable")
+assert(Jobs.get(other).id == finalProject.id and grantCalls == 1)
+assert(Jobs.complete(other, finalProject.id, function()
+	grantCalls += 1
+	return true
+end))
+assert(not Jobs.get(other) and grantCalls == 2)
+assert(not Jobs.complete(other, finalProject.id, function()
+	grantCalls += 1
+	return true
+end), "completed project cannot be paid twice")
+assert(grantCalls == 2)

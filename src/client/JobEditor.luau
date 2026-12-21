@@ -6,11 +6,13 @@ local UserInputService = game:GetService("UserInputService")
 local player = Players.LocalPlayer
 local JobCamera = require(script.Parent.JobCamera)
 local JobEditing = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("JobEditing"))
+local Rupiah = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Rupiah"))
 local JobEditorState = require(script.Parent.JobEditorState)
 local remote = ReplicatedStorage:WaitForChild("VidlyJobEditor")
 local state = JobEditorState.new(JobEditing)
 local activeProject
 local gui
+local resultGui
 local inputConnection
 
 local cream = Color3.fromRGB(255, 247, 228)
@@ -228,6 +230,15 @@ local function buildGui()
 
 	local sessionNote = makeLabel(body, "Draft tersimpan otomatis selama sesi ini; menutup editor tidak menghapus foto.", 13, false)
 	orderNext(sessionNote)
+	local submitButton = makeButton(body, "Kirim proyek ke klien", function()
+		local draft = state:getDraft()
+		if draft then
+			remote:FireServer("Submit", draft.projectId, draft)
+		end
+	end)
+	submitButton.BackgroundColor3 = orange
+	submitButton.TextColor3 = green
+	orderNext(submitButton)
 
 	local function refresh()
 		local draft = state:getDraft()
@@ -318,6 +329,96 @@ function JobEditor.open(project)
 		buildGui()
 	end
 	return true
+end
+
+function JobEditor.showResult(result)
+	if type(result) ~= "table" or type(result.score) ~= "number" or type(result.stars) ~= "number"
+		or type(result.photoScores) ~= "table" or type(result.editingParts) ~= "table"
+	then
+		return
+	end
+	clearGui()
+	local screen = Instance.new("ScreenGui")
+	screen.Name = "VidlyJobResult"
+	screen.ResetOnSpawn = false
+	screen.IgnoreGuiInset = true
+	screen.DisplayOrder = 150
+	screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	screen.Parent = player:WaitForChild("PlayerGui")
+	resultGui = screen
+
+	local shade = Instance.new("Frame")
+	shade.Size = UDim2.fromScale(1, 1)
+	shade.BackgroundColor3 = Color3.new(0, 0, 0)
+	shade.BackgroundTransparency = 0.38
+	shade.Parent = screen
+	local panel = Instance.new("Frame")
+	panel.Size = UDim2.new(1, -28, 0, 490)
+	panel.AnchorPoint = Vector2.new(0.5, 0.5)
+	panel.Position = UDim2.fromScale(0.5, 0.5)
+	panel.BackgroundColor3 = cream
+	rounded(panel, 20)
+	local limit = Instance.new("UISizeConstraint")
+	limit.MaxSize = Vector2.new(440, 490)
+	limit.Parent = panel
+	panel.Parent = shade
+
+	local title = makeLabel(panel, result.name or "Vidly Jobs", 23, true)
+	title.Position = UDim2.fromOffset(20, 16)
+	title.Size = UDim2.new(1, -40, 0, 34)
+	local stars = math.clamp(result.stars, 1, 5)
+	local scoreText = string.rep("★", stars) .. string.rep("☆", 5 - stars)
+	local score = makeLabel(panel, scoreText, 26, true)
+	score.Position = UDim2.fromOffset(20, 58)
+	score.Size = UDim2.new(1, -40, 0, 36)
+	score.TextColor3 = Color3.fromRGB(222, 142, 52)
+
+	local body = Instance.new("ScrollingFrame")
+	body.Position = UDim2.fromOffset(20, 104)
+	body.Size = UDim2.new(1, -40, 1, -160)
+	body.BackgroundTransparency = 1
+	body.BorderSizePixel = 0
+	body.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	body.CanvasSize = UDim2.new()
+	body.ScrollBarThickness = 4
+	body.ScrollBarImageColor3 = green
+	body.Parent = panel
+	local layout = Instance.new("UIListLayout")
+	layout.Padding = UDim.new(0, 7)
+	layout.Parent = body
+	local function line(text, bold)
+		makeLabel(body, text, 16, bold)
+	end
+
+	line(string.format("Nilai akhir %d/100", result.score), true)
+	line(string.format("Foto: depan %d/20 · kopi %d/20 · model %d/20",
+		result.photoScores.Facade, result.photoScores.Coffee, result.photoScores.Model))
+	line(string.format("Editing: foto utama %d/10 · warna %d/15 · kecerahan %d/15",
+		result.editingParts.cover, result.editingParts.tone, result.editingParts.brightness))
+	line("Bayaran dasar  " .. Rupiah.format(result.baseFee))
+	line("Bonus kualitas  " .. Rupiah.format(result.qualityBonus))
+	if (result.collaborationBonus or 0) > 0 then
+		line("Bonus kolaborasi  " .. Rupiah.format(result.collaborationBonus))
+	end
+	line("Total diterima  " .. Rupiah.format(result.payout), true)
+	line(string.format("Reputasi kreator  +%d", result.reputation), true)
+
+	local closeButton = Instance.new("TextButton")
+	closeButton.Size = UDim2.new(1, -40, 0, 40)
+	closeButton.Position = UDim2.new(0, 20, 1, -50)
+	closeButton.BackgroundColor3 = green
+	closeButton.TextColor3 = cream
+	closeButton.Font = Enum.Font.BuilderSansBold
+	closeButton.TextSize = 16
+	closeButton.Text = "Tutup"
+	rounded(closeButton, 12)
+	closeButton.Activated:Connect(function()
+		if resultGui == screen then
+			resultGui = nil
+		end
+		screen:Destroy()
+	end)
+	closeButton.Parent = panel
 end
 
 return JobEditor
