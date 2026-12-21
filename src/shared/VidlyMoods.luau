@@ -2,6 +2,7 @@
 -- Senja shares the Sore preset.
 local Lighting = game:GetService("Lighting")
 local Terrain = workspace:FindFirstChildOfClass("Terrain")
+local initialWind = workspace.GlobalWind
 local rgb = Color3.fromRGB
 
 local presets = {
@@ -41,30 +42,31 @@ local presets = {
     },
     Sore = {
         -- Align the golden cloud bank with the afternoon sun over Blok M.
-        time = 16.68,
-        lat = 10,
+        time = 16.8,
+        lat = 11,
         sun = 3.4,
         softness = 0.24,
-        ambient = rgb(56, 50, 60),
-        sky = rgb(95, 108, 141),
-        shiftTop = rgb(116, 52, 16),
+        ambient = rgb(63, 53, 55),
+        sky = rgb(108, 112, 133),
+        shiftTop = rgb(137, 69, 24),
         shiftBot = rgb(8, 10, 16),
-        exposure = -0.19,
+        exposure = -0.13,
         diffuse = 1,
         specular = 1,
         airDensity = 0.285,
         airOffset = 0.14,
-        airColor = rgb(249, 153, 98),
-        airDecay = rgb(118, 101, 155),
-        airGlare = 0.47,
-        haze = 1.22,
-        cloudCover = 0.43,
-        cloudDensity = 0.41,
-        cloudColor = rgb(246, 184, 169),
-        tint = rgb(255, 248, 245),
+        airColor = rgb(255, 178, 117),
+        airDecay = rgb(154, 109, 137),
+        airGlare = 0.4,
+        haze = 1.35,
+        cloudCover = 0.56,
+        cloudDensity = 0.55,
+        cloudColor = rgb(255, 197, 155),
+        wind = Vector3.new(9, 0, 18),
+        tint = rgb(255, 238, 219),
         ccBright = 0,
-        contrast = 0.065,
-        sat = -0.07,
+        contrast = 0.052,
+        sat = -0.055,
         bloomInt = 0.31,
         bloomSize = 32,
         bloomThr = 1.38,
@@ -172,6 +174,8 @@ local function apply(name)
     air.Glare = mood.airGlare
     air.Haze = mood.haze
 
+    -- The engine drifts dynamic clouds over the fixed high cloud layer.
+    workspace.GlobalWind = mood.wind or initialWind
     if Terrain then
         local clouds = Terrain:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
         clouds.Name = "VidlyClouds"
