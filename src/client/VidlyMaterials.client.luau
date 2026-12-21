@@ -63,6 +63,12 @@ local finishes = {
 
 local agency = workspace:WaitForChild("VidlyAgency")
 
+-- Adjacent pendants overlap at the corner of the counter and the banquette.
+local cafePendants = {
+    Wall = {brightness = 0.95, range = 16, angle = 90},
+    ["Retro espresso"] = {brightness = 1.25, range = 19, angle = 96},
+}
+
 local function applyFinish(part)
     if part:IsA("ParticleEmitter") and part.Name == "FineDust" then
         part.Texture = "rbxasset://textures/particles/smoke_main.dds"
@@ -70,7 +76,7 @@ local function applyFinish(part)
         part.LightEmission = 0.35
         return
     end
-    -- Limit overlapping pools of light on the pavement and terrace.
+    -- Limit overlapping pools of light without dimming the whole scene.
     if part:IsA("Light") then
         local fixture = part.Parent
         local group = fixture and fixture.Parent
@@ -78,6 +84,12 @@ local function applyFinish(part)
             part.Shadows = true
         elseif fixture and fixture.Name == "Diffuser" and part:IsA("SpotLight") then
             part.Shadows = true
+            local limits = group and cafePendants[group.Name]
+            if limits and group.Parent == agency:FindFirstChild("02 Cafe") then
+                part.Brightness = math.min(part.Brightness, limits.brightness)
+                part.Range = math.min(part.Range, limits.range)
+                part.Angle = math.min(part.Angle, limits.angle)
+            end
         elseif group and group.Name == "Garden" and fixture.Name == "Glow" then
             part.Brightness = math.min(part.Brightness, 1.15)
             part.Range = math.min(part.Range, 21)
