@@ -370,6 +370,25 @@ local function buildProp(kind: Prop): (Model, CFrame)
 	return model, CFrame.new(-0.75, -0.2, -0.35) * CFrame.Angles(-math.pi / 2, 0, 0)
 end
 
+-- Adds the same simple prop to an opted-in player character without taking ownership of it.
+function NpcActor.attachProp(model: Model, kind: Prop): Model?
+	local hand = model:FindFirstChild("RightHand") or model:FindFirstChild("Right Arm")
+	if not hand or not hand:IsA("BasePart") then
+		return nil
+	end
+	local prop, grip = buildProp(kind)
+	local primary = prop.PrimaryPart :: BasePart
+	local weld = Instance.new("Weld")
+	weld.Name = "Grip"
+	weld.Part0 = hand
+	weld.Part1 = primary
+	weld.C0 = grip
+	weld.C1 = primary.CFrame:Inverse()
+	weld.Parent = primary
+	prop.Parent = model
+	return prop
+end
+
 function NpcActor.hold(self: Actor, kind: Prop)
 	self:drop()
 	local hand = self.model:FindFirstChild("RightHand") :: BasePart

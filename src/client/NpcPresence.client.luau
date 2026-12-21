@@ -53,6 +53,12 @@ local JOINT_PARTS = {
 	RightElbow = "RightLowerArm",
 	RightWrist = "RightHand",
 }
+local R6_JOINTS = {
+	Waist = { "HumanoidRootPart", "RootJoint" },
+	Neck = { "Torso", "Neck" },
+	LeftShoulder = { "Torso", "Left Shoulder" },
+	RightShoulder = { "Torso", "Right Shoulder" },
+}
 
 type Pose = { [string]: CFrame }
 type Joint = Motor6D | AnimationConstraint
@@ -159,6 +165,11 @@ local function findJoint(model: Instance, rig: Rig, name: string): Joint?
 	end
 	local part = model:FindFirstChild(JOINT_PARTS[name])
 	local found = part and part:FindFirstChild(name)
+	if not found then
+		local r6 = R6_JOINTS[name]
+		local r6Part = r6 and model:FindFirstChild(r6[1])
+		found = r6Part and r6Part:FindFirstChild(r6[2])
+	end
 	if found and (found:IsA("Motor6D") or found:IsA("AnimationConstraint")) then
 		rig.joints[name] = found
 		return found
@@ -206,6 +217,12 @@ RunService.PreSimulation:Connect(function(deltaTime)
 		local rig = rigFor(model)
 		local poseName = model:GetAttribute(NpcScript.POSE_ATTRIBUTE)
 		local build = if typeof(poseName) == "string" then poses[poseName] else nil
-		applyPose(model, rig, if build then build(os.clock() + rig.offset) else {}, blend)
+		local pose = if build then build(os.clock() + rig.offset) else {}
+		if humanoid.RigType == Enum.HumanoidRigType.R6 and pose.RightShoulder and pose.RightElbow then
+			pose = table.clone(pose)
+			pose.RightShoulder = pose.RightShoulder * pose.RightElbow
+			pose.RightElbow = nil
+		end
+		applyPose(model, rig, pose, blend)
 	end
 end)
