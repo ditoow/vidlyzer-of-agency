@@ -406,7 +406,11 @@ function NpcActor.placeCup(self: Actor)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = { self.model }
-	local origin = seat.CFrame:PointToWorldSpace(Vector3.new(1.35, 2.6, -2.1))
+	-- Sisakan tempat untuk laptop dan gelas bawaan di meja tim.
+	local offset = if seat.Parent and seat.Parent.Name == "Team for 10"
+		then Vector3.new(1.9, 2.6, -1.65)
+		else Vector3.new(1.35, 2.6, -2.1)
+	local origin = seat.CFrame:PointToWorldSpace(offset)
 	local hit = workspace:Raycast(origin, Vector3.new(0, -2.4, 0), params)
 	if not hit then
 		return
