@@ -1,12 +1,12 @@
 -- The road and plaza meet at grade. Keep the crossing clear and walkable.
-local district = workspace:WaitForChild("VidlyAgency"):WaitForChild("06 Blok M")
-local details = {}
+assert(game:GetService("RunService"):IsEdit(), "Stop Play before adding street details")
+local district = workspace.VidlyAgency["06 Blok M"]
 local vec = Vector3.new
 local rgb = Color3.fromRGB
 
 local function dressRoad(road)
-    if road.Name ~= "Street" or not road:IsA("Part") or details[road]
-        or road.Parent.Name ~= "Plaza" or road.Size.X < 160 then
+    if road.Name ~= "Street" or not road:IsA("Part") or road.Parent.Name ~= "Plaza"
+        or road.Size.X < 160 or road.Parent:FindFirstChild("Street edging") then
         return
     end
     local model = Instance.new("Model")
@@ -49,17 +49,9 @@ local function dressRoad(road)
             end
         end
     end
-    details[road] = model
-    model.Parent = workspace
+    model.Parent = road.Parent
 end
 
-district.DescendantRemoving:Connect(function(road)
-    if details[road] then
-        details[road]:Destroy()
-        details[road] = nil
-    end
-end)
-district.DescendantAdded:Connect(dressRoad)
 for _, road in district:GetDescendants() do
     dressRoad(road)
 end

@@ -1,4 +1,6 @@
--- Restrict finishes to the original map's plain parts, including streamed-in ones.
+-- Run in the Studio Command Bar after importing the map.
+assert(game:GetService("RunService"):IsEdit(), "Stop Play before applying finishes")
+local agency = assert(workspace:FindFirstChild("VidlyAgency"), "Import VidlyAgency first")
 local material = Enum.Material
 local finishes = {
     ["01 Structure"] = {
@@ -61,8 +63,6 @@ local finishes = {
     },
 }
 
-local agency = workspace:WaitForChild("VidlyAgency")
-
 -- Adjacent pendants overlap at the corner of the counter and the banquette.
 local cafePendants = {
     Wall = {brightness = 0.95, range = 16, angle = 90},
@@ -116,6 +116,10 @@ local function applyFinish(part)
     local palette = section and finishes[section.Name]
     local finish = palette and palette[part.Name]
     if finish then
+        -- Preserve the original contact friction and elasticity on walkable surfaces.
+        if part.CanCollide and not part.CustomPhysicalProperties then
+            part.CustomPhysicalProperties = part.CurrentPhysicalProperties
+        end
         part.Material = finish
         if finish == material.Glass then
             part.Reflectance = if part.Name == "Water" then 0.32 else 0.19
@@ -127,7 +131,9 @@ local function applyFinish(part)
     end
 end
 
-agency.DescendantAdded:Connect(applyFinish)
-for _, part in agency:GetDescendants() do
+for index, part in agency:GetDescendants() do
     applyFinish(part)
+    if index % 500 == 0 then
+        task.wait()
+    end
 end
