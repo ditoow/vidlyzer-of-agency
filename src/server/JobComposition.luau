@@ -1,6 +1,7 @@
 -- All points are in camera space. Only the server supplies subject geometry.
 return function(objective, fov, aspect, center, samples, clearCount)
-	if (objective ~= "Coffee" and objective ~= "Facade") or type(fov) ~= "number" or fov <= 0 or fov >= 180 or type(aspect) ~= "number" or aspect <= 0 or typeof(center) ~= "Vector3" or type(samples) ~= "table" or #samples == 0 or type(clearCount) ~= "number" then
+	local centerType = typeof(center)
+	if (objective ~= "Coffee" and objective ~= "Facade" and objective ~= "Model") or type(fov) ~= "number" or fov <= 0 or fov >= 180 or type(aspect) ~= "number" or aspect <= 0 or (centerType ~= "Vector3" and centerType ~= "vector") or type(samples) ~= "table" or #samples == 0 or type(clearCount) ~= "number" then
 		return nil
 	end
 	local scale = 2 * math.tan(math.rad(fov / 2))

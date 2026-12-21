@@ -20,3 +20,10 @@ assert(facade(15, 2) < 20)
 assert(facade(30, 1) < 20)
 assert(facade(60, 2) < 20)
 assert(not facade(-30, 2))
+
+local modelCenter = v(0, 0, -10)
+local modelSamples = { v(-1.6, 0, -10), v(1.6, 0, -10) }
+assert(score("Model", 60, 1, modelCenter, modelSamples, 2) == 20)
+assert(score("Model", 60, 1, v(3.8, 0, -10), { v(2.2, 0, -10), v(5.4, 0, -10) }, 2) == 14)
+assert(score("Model", 60, 1, modelCenter, modelSamples, 1) < 20)
+assert(not score("Model", 60, 1, v(0, 0, 10), modelSamples, 2))

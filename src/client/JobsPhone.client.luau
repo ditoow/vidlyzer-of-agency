@@ -1,6 +1,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local HttpService = game:GetService("HttpService")
 
 local player = Players.LocalPlayer
 local Rupiah = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Rupiah"))
@@ -97,6 +98,9 @@ local destinations = {
 local project
 local confirming = false
 local guide = true
+local pendingModelStart
+local modelMessage
+local render
 local launcher
 local marker = label(gui, "", 15, true)
 marker.AnchorPoint = Vector2.new(0.5, 0)
@@ -131,7 +135,57 @@ RunService.RenderStepped:Connect(function()
 end)
 
 local drawShop, closeShop
-local function render()
+local function openCapture(projectId, objective, labelText, example, minimum, maximum)
+	local opened = JobCamera.open({
+		id = objective,
+		projectId = projectId,
+		objective = objective,
+		label = labelText,
+		example = example,
+		minDistance = minimum,
+		maxDistance = maximum,
+		resolve = function()
+			return JobTargets.resolve(workspace, objective, player.UserId)
+		end,
+		center = function(target)
+			return JobTargets.center(target, objective)
+		end,
+		onClosed = if objective == "Model" then function()
+			remote:FireServer("StopModelPhoto", projectId)
+		end else nil,
+		onSaved = function(result)
+			if project and project.id == projectId then
+				project.photos[objective] = true
+				project.scores[objective] = result.score
+				render()
+			end
+		end,
+	})
+	if not opened and objective == "Model" then
+		remote:FireServer("StopModelPhoto", projectId)
+	end
+	return opened
+end
+
+local function requestModelCapture(projectId, labelText, example, minimum, maximum)
+	if pendingModelStart then
+		return
+	end
+	local requestId = HttpService:GenerateGUID(false)
+	pendingModelStart = {
+		requestId = requestId,
+		projectId = projectId,
+		label = labelText,
+		example = example,
+		minimum = minimum,
+		maximum = maximum,
+	}
+	modelMessage = nil
+	render()
+	remote:FireServer("StartModelPhoto", projectId, requestId)
+end
+
+render = function()
 	if not phone.Visible then
 		return
 	end
@@ -178,35 +232,31 @@ local function render()
 		shot("Facade", "Depan kafe, papan nama utuh")
 		shot("Coffee", "Gelas kopi di tengah bingkai")
 		shot("Model", "Pelanggan di meja bistro, wajah dan gelas terlihat")
-		if not (photos.Coffee and photos.Facade) then
+		if photos.Coffee and photos.Facade then
+			if pendingModelStart then
+				line("Menyiapkan pelanggan NPC untuk berpose...", true)
+			end
+			if modelMessage then
+				line(modelMessage, true)
+			end
+		else
 			line("Foto model terbuka setelah dua foto objek disimpan.")
 		end
 		local function capture(objective, labelText, example, minimum, maximum)
 			button(body, "Foto " .. labelText, orange, function()
 				local id = project.id
-				JobCamera.open({
-					id = objective,
-					projectId = id,
-					objective = objective,
-					label = labelText,
-					example = example,
-					minDistance = minimum,
-					maxDistance = maximum,
-					resolve = function()
-						return JobTargets.resolve(workspace, objective)
-					end,
-					onSaved = function(result)
-						if project and project.id == id then
-							project.photos[objective] = true
-							project.scores[objective] = result.score
-							render()
-						end
-					end,
-				})
+				if objective == "Model" then
+					requestModelCapture(id, labelText, example, minimum, maximum)
+				else
+					openCapture(id, objective, labelText, example, minimum, maximum)
+				end
 			end)
 		end
 		capture("Facade", "papan nama", "Contoh • papan nama utuh", 5, 40)
 		capture("Coffee", "gelas kopi", "Contoh • gelas kopi di tengah", 2, 14)
+		if photos.Coffee and photos.Facade then
+			capture("Model", if photos.Model then "ulang pelanggan NPC" else "pelanggan NPC", "Contoh: wajah dan gelas terlihat", 2, 14)
+		end
 		local cover = if project.cover == "Coffee" then "gelas kopi" else "depan kafe"
 		line(`Foto utama: {cover} · Nuansa {project.tone} · Kecerahan +{project.brightness}`, true)
 		line("Nilai komposisi 20 per foto, foto utama 10, nuansa 15, kecerahan 15.")
@@ -256,11 +306,32 @@ local close = button(phone, "Tutup", green, toggle)
 close.Size = UDim2.fromOffset(76, 44)
 close.Position = UDim2.new(1, -86, 0, 8)
 
-remote.OnClientEvent:Connect(function(current)
+remote.OnClientEvent:Connect(function(current, objective, requestId, ok, reason)
+	if objective == "ModelStart" then
+		local pending = pendingModelStart
+		project = current
+		if pending and pending.requestId == requestId then
+			pendingModelStart = nil
+			if ok and phone.Visible and project and project.id == pending.projectId then
+				openCapture(pending.projectId, "Model", pending.label, pending.example, pending.minimum, pending.maximum)
+			else
+				if ok then
+					remote:FireServer("StopModelPhoto", pending.projectId)
+				end
+				modelMessage = if reason == "project" then "Simpan dua foto objek sebelum meminta model." else "Pelanggan belum siap. Coba lagi sebentar."
+			end
+		end
+		render()
+		return
+	end
 	if not project or not current or project.id ~= current.id then
 		JobCamera.clear()
 		confirming = false
+		modelMessage = nil
 		body.CanvasPosition = Vector2.zero
+	end
+	if pendingModelStart and (not current or pendingModelStart.projectId ~= current.id) then
+		pendingModelStart = nil
 	end
 	project = current
 	if project then

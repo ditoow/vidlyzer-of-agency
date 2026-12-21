@@ -85,7 +85,10 @@ function JobCamera.open(options)
 		if not target or not target:IsDescendantOf(workspace) then
 			return "object"
 		end
-		local center = target:GetPivot().Position
+		local center = if options.center then options.center(target) else target:GetPivot().Position
+		if not center then
+			return "object"
+		end
 		local point, visible = camera:WorldToViewportPoint(center)
 		local offset = center - camera.CFrame.Position
 		local hit = workspace:Raycast(camera.CFrame.Position, offset, ray)
