@@ -9,6 +9,7 @@ vm.loadstring(read(hud), hud, true);
 const suite = read("tests/Economy.luau")
     .replace("-- RUPIAH", () => read("src/shared/Rupiah.luau"))
     .replace("-- SERVICE", () => read("src/server/EconomyService.luau"))
+    .replace("-- SHOP", () => read("src/server/GlassesShop.luau"))
     .replace("-- SALARY", () => read("src/server/Economy.server.luau"));
 await vm.loadstring(suite, "Economy", true)();
 console.log("Economy tests passed");

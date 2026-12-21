@@ -128,6 +128,7 @@ RunService.RenderStepped:Connect(function()
 	marker.Text = `      {target[1]} · {math.round(delta.Magnitude)} stud`
 end)
 
+local drawShop, closeShop
 local function render()
 	if not phone.Visible then
 		return
@@ -154,6 +155,9 @@ local function render()
 		return
 	end
 
+	if drawShop() then
+		return
+	end
 	if guide then
 		line("Mulai di sini", true)
 		line("Ambil brief, ikuti panah, lalu simpan tiga foto. Edit dan kirim di komputer Studio.")
@@ -203,12 +207,15 @@ local function render()
 	line(if rep >= 100 then "Syarat 100 reputasi terpenuhi." else `Terkunci · {rep}/100 reputasi`)
 end
 
+drawShop, closeShop = require(script.Parent:WaitForChild("GlassesPhone"))(body, button, label, green, orange, render)
+
 local function toggle()
 	phone.Visible = not phone.Visible
 	launcher.Visible = not phone.Visible
 	confirming = false
 	body.CanvasPosition = Vector2.zero
 	if not phone.Visible then
+		closeShop()
 		guide = false
 	end
 	render()

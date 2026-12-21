@@ -1,10 +1,13 @@
--- Offline Luau harness. Insert module sources at the two markers before running.
+-- Offline Luau harness. Insert module sources before running.
 local Rupiah = (function()
 	-- RUPIAH
 end)()
 
 local stored = { Balance = 123456, Playtime = 321 }
 local player = { UserId = 42 }
+function player:GetAttribute(key)
+	return self[key]
+end
 function player:SetAttribute(key, value)
 	self[key] = value
 end
@@ -31,6 +34,10 @@ local task = {
 }
 local economy = (function()
 	-- SERVICE
+end)()
+local script = { Parent = { EconomyService = economy } }
+local shop = (function()
+	-- SHOP
 end)()
 
 assert(economy.openSession(player))
@@ -59,6 +66,8 @@ stored.LockId = "other"
 assert(coroutine.resume(autosave))
 assert(player.RupiahStatus == "Temporary")
 local function blocked()
+	local balance = player.Rupiah
+	assert(shop.request(player, "Buy").error == "Unavailable" and player.Rupiah == balance)
 	assert(not economy.isReady(player))
 	assert(not economy.award(player, 8000, 0))
 	assert(not economy.tryPurchase(player, "bag", 10, 0))
@@ -74,6 +83,25 @@ stored.LockId = nil
 assert(coroutine.resume(loading))
 assert(player.Rupiah == 97000 and player.CreatorReputation == 25)
 assert(economy.getCollection(player).glasses)
+economy.closeSession(player)
+stored = nil
+assert(economy.openSession(player))
+assert(not shop.request(player, "Sync").owned and player.Rupiah == 100000)
+assert(shop.request(player, "Wear").wearing == false)
+assert(shop.request(player, "Buy").owned and player.Rupiah == 40000)
+assert(shop.request(player, "Wear").wearing)
+assert(not shop.request(player, "Remove").wearing)
+economy.closeSession(player)
+assert(economy.openSession(player))
+assert(shop.request(player, "Wear").wearing and player.Rupiah == 40000)
+assert(not shop.request(player, "Remove").wearing)
+assert(economy.add(player, 20000))
+assert(shop.request(player, "Buy").error == "Owned" and player.Rupiah == 60000)
+economy.closeSession(player)
+stored = nil
+assert(economy.openSession(player) and economy.trySpend(player, 40001))
+assert(shop.request(player, "Buy").error == "Insufficient" and player.Rupiah == 59999)
+assert(not shop.request(player, "Sync").owned)
 assert(Rupiah.progressText("Loading", 0) == "Memuat data\nTransaksi ditunda")
 assert(Rupiah.progressText("Ready", 25) == "Reputasi 25\nPenyimpanan aktif")
 assert(Rupiah.progressText("Temporary", 25) == "Reputasi 25  |  Tidak disimpan\nTransaksi ditunda")
@@ -88,7 +116,6 @@ services.Players = {
 	GetPlayers = function() return {} end,
 }
 game.BindToClose = function() end
-local script = { Parent = { EconomyService = economy } }
 local Enum = { PlayerPresence = { Connected = "Connected" } }
 player.Parent = services.Players
 player.Presence = "Connected"
