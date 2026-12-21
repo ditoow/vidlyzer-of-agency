@@ -1,6 +1,6 @@
--- Use each authored tree as a streaming anchor. All detail is client-only.
-local agency = workspace:WaitForChild("VidlyAgency")
-local trees = {}
+-- Run once in the Studio Command Bar after importing the map.
+assert(game:GetService("RunService"):IsEdit(), "Stop Play before baking trees")
+local agency = assert(workspace:FindFirstChild("VidlyAgency"), "Import VidlyAgency first")
 local vec = Vector3.new
 
 local function buildTree(anchor)
@@ -12,6 +12,7 @@ local function buildTree(anchor)
 
     local function piece(shape, size, frame, color, material)
         local part = Instance.new("Part")
+        part.Name = if shape == Enum.PartType.Cylinder then "Branch" else "Foliage"
         part.Anchored = true
         part.CanCollide = false
         part.CanTouch = false
@@ -63,30 +64,35 @@ local function buildTree(anchor)
     return model
 end
 
-local function addTree(anchor)
-    if anchor.Name ~= "tree" or not anchor:IsA("MeshPart") or trees[anchor]
-        or anchor.TextureID ~= "rbxassetid://131578226871167" then
-        return
+local storage = game:GetService("ServerStorage")
+local originals = storage:FindFirstChild("VidlyTreeOriginals")
+local anchors = {}
+for _, anchor in agency:GetDescendants() do
+    if anchor.Name == "tree" and anchor:IsA("MeshPart")
+        and anchor.TextureID == "rbxassetid://131578226871167" then
+        table.insert(anchors, anchor)
     end
-    local model = buildTree(anchor)
-    trees[anchor] = model
-    model.Parent = workspace
-    anchor.LocalTransparencyModifier = 1
 end
 
-agency.DescendantRemoving:Connect(function(anchor)
-    local model = trees[anchor]
-    if model then
-        model:Destroy()
-        trees[anchor] = nil
-        anchor.LocalTransparencyModifier = 0
-    end
-end)
-agency.DescendantAdded:Connect(addTree)
-for _, anchor in agency:GetDescendants() do
-    if anchor.Name == "tree" and anchor:IsDescendantOf(agency) then
-        addTree(anchor)
-        -- Spread initial construction over frames without a persistent render loop.
-        task.wait()
-    end
+if #anchors == 0 then
+    return 0
 end
+if not originals then
+    originals = Instance.new("Folder")
+    originals.Name = "VidlyTreeOriginals"
+    originals.Parent = storage
+end
+
+for _, anchor in anchors do
+    local model = buildTree(anchor)
+    model.WorldPivot = CFrame.new(anchor.Position - Vector3.yAxis * anchor.Size.Y * 0.5)
+    model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+    local source = Instance.new("ObjectValue")
+    source.Name = "Replacement"
+    source.Value = model
+    source.Parent = anchor
+    model.Parent = anchor.Parent
+    anchor.Parent = originals
+    task.wait()
+end
+return #anchors
