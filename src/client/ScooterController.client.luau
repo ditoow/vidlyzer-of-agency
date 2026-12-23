@@ -11,6 +11,10 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local FlyConfig = require(Shared:WaitForChild("FlyConfig"))
 local ScooterConfig = require(Shared:WaitForChild("ScooterConfig"))
+local Glass = require(script.Parent:WaitForChild("Glass"))
+
+local HUD_IDLE_WIDTH = 164
+local HUD_RIDING_WIDTH = 272
 
 local remote = ReplicatedStorage:WaitForChild(ScooterConfig.REMOTE_NAME) :: RemoteEvent
 local localPlayer = Players.LocalPlayer
@@ -65,7 +69,7 @@ local bankAngle = 0
 local activeJointCache: { [Model]: { [string]: Joint } } = {}
 
 local hudLabel: TextLabel? = nil
-local hudButton: TextButton? = nil
+local hudPill: Frame? = nil
 
 local function buildHud()
 	local playerGui = localPlayer:WaitForChild("PlayerGui")
@@ -76,61 +80,36 @@ local function buildHud()
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = playerGui
 
-	local button = Instance.new("TextButton")
-	button.Name = "ScooterPill"
-	button.AnchorPoint = Vector2.new(0.5, 1)
-	button.Position = UDim2.new(0.5, 0, 1, -18)
-	button.Size = UDim2.fromOffset(216, 36)
-	button.BackgroundColor3 = Color3.fromHex("1E242B")
-	button.BackgroundTransparency = 0.22
-	button.Text = ""
-	button.AutoButtonColor = true
-	button.Parent = gui
-
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(1, 0)
-	corner.Parent = button
-
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = Color3.fromHex("C4F135")
-	stroke.Thickness = 1.4
-	stroke.Transparency = 0.45
-	stroke.Parent = button
-
-	local label = Instance.new("TextLabel")
-	label.Name = "Caption"
-	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundTransparency = 1
-	label.FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Bold, Enum.FontStyle.Normal)
-	label.TextSize = 13
-	label.TextColor3 = Color3.fromHex("F6F8FA")
-	label.Text = "[E] Naik Skuter"
-	label.Parent = button
-
-	button.Activated:Connect(function()
+	local pill, label = Glass.button("ScooterPill", "[E] Naik Skuter", function()
 		if localPlayer:GetAttribute(FlyConfig.ENABLED) == true then
 			return
 		end
 		remote:FireServer("Toggle")
 	end)
+	pill.AnchorPoint = Vector2.new(0.5, 1)
+	pill.Position = UDim2.new(0.5, 0, 1, -18)
+	-- Lebar tetap supaya kapsul tidak bergoyang saat angka kecepatan berubah.
+	pill.AutomaticSize = Enum.AutomaticSize.None
+	label.AutomaticSize = Enum.AutomaticSize.None
+	label.Size = UDim2.fromScale(1, 1)
+	pill.Parent = gui
 
 	hudLabel = label
-	hudButton = button
+	hudPill = pill
 end
 
 local function updateHud(speedValue: number)
-	local button = hudButton
+	local pill = hudPill
 	local label = hudLabel
-	if not button or not label then
+	if not pill or not label then
 		return
 	end
 	local flyOn = localPlayer:GetAttribute(FlyConfig.ENABLED) == true
-	button.Visible = not flyOn
+	pill.Visible = not flyOn
+	pill.Size = UDim2.fromOffset(if riding then HUD_RIDING_WIDTH else HUD_IDLE_WIDTH, Glass.BUTTON_HEIGHT)
 	if riding then
-		button.BackgroundColor3 = Color3.fromHex("1C3B31")
-		label.Text = string.format("[E] Turun Skuter  ·  %d stud/s", math.round(speedValue))
+		label.Text = string.format("[E] Turun Skuter · %d stud/s", math.round(speedValue))
 	else
-		button.BackgroundColor3 = Color3.fromHex("1E242B")
 		label.Text = "[E] Naik Skuter"
 	end
 end

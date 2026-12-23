@@ -129,9 +129,9 @@ assert(wearing.bag.wearing and not wearing.headphones.wearing)
 local beforeFailed = player.Rupiah
 assert(shop.request(player, "Buy", "unknown").error == "Invalid" and player.Rupiah == beforeFailed)
 assert(shop.request(player, "Buy", "bag").error == "Owned" and player.Rupiah == beforeFailed)
-assert(Rupiah.progressText("Loading", 0) == "Memuat data\nTransaksi ditunda")
-assert(Rupiah.progressText("Ready", 25) == "Reputasi 25\nPenyimpanan aktif")
-assert(Rupiah.progressText("Temporary", 25) == "Reputasi 25  |  Tidak disimpan\nTransaksi ditunda")
+assert(Rupiah.progressText("Loading", 0) == "REP : ...")
+assert(Rupiah.progressText("Ready", 25) == "REP : 25")
+assert(Rupiah.progressText("Temporary", 25) == "REP : 25 · Tidak disimpan")
 
 -- Exercise the real passive salary loop with a simulated minute.
 economy.closeSession(player)

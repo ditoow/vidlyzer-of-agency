@@ -11,7 +11,7 @@ local Glass = require(script.Parent:WaitForChild("Glass"))
 local GAP = 8
 -- Posisi dan tinggi tombol bawaan Roblox di baris atas, supaya kapsul sejajar dengannya.
 local TOPBAR_BUTTON_TOP = 12
-local TOPBAR_BUTTON_HEIGHT = 44
+local TOPBAR_BUTTON_HEIGHT = Glass.BUTTON_HEIGHT
 local MAX_TOASTS = 2
 local TOAST_SECONDS = 2.5
 
@@ -25,31 +25,6 @@ local POP_IN_TWEEN = TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirect
 local POP_OUT_TWEEN = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 
 local player = Players.LocalPlayer
-
-local function createPill(name: string, height: number, padding: number, textSize: number): (Frame, TextLabel)
-	local pill = Instance.new("Frame")
-	pill.Name = name
-	pill.AutomaticSize = Enum.AutomaticSize.X
-	pill.Size = UDim2.fromOffset(0, height)
-	Glass.apply(pill)
-
-	local inset = Instance.new("UIPadding")
-	inset.PaddingLeft = UDim.new(0, padding)
-	inset.PaddingRight = UDim.new(0, padding)
-	inset.Parent = pill
-
-	local label = Instance.new("TextLabel")
-	label.Name = "Label"
-	label.AutomaticSize = Enum.AutomaticSize.X
-	label.Size = UDim2.fromScale(0, 1)
-	label.BackgroundTransparency = 1
-	label.FontFace = Font.fromEnum(Enum.Font.BuilderSansBold)
-	label.TextSize = textSize
-	label.TextColor3 = TEXT_COLOR
-	label.Parent = pill
-
-	return pill, label
-end
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "RupiahHud"
@@ -74,11 +49,11 @@ rootLayout.VerticalAlignment = Enum.VerticalAlignment.Top
 rootLayout.Wraps = true -- di layar sempit notifikasi turun ke bawah kapsul
 rootLayout.Parent = root
 
-local balancePill, balanceLabel = createPill("Balance", TOPBAR_BUTTON_HEIGHT, 18, 22)
+local balancePill, balanceLabel = Glass.pill("Balance", TOPBAR_BUTTON_HEIGHT, 18, 22)
 balanceLabel.Text = "Memuat..."
 balancePill.Parent = root
 
-local progressPill, progressLabel = createPill("Progress", TOPBAR_BUTTON_HEIGHT, 12, 14)
+local progressPill, progressLabel = Glass.pill("Progress", TOPBAR_BUTTON_HEIGHT, 18, 22)
 progressPill.LayoutOrder = 1
 progressPill.Parent = root
 
@@ -109,7 +84,7 @@ local function showToast(text: string, color: Color3, seconds: number)
 		dismissToast(toasts[1])
 	end
 
-	local toast, label = createPill("Toast", 32, 14, 16)
+	local toast, label = Glass.pill("Toast", 32, 14, 16)
 	label.Text = text
 	label.TextColor3 = color
 	toastOrder += 1
