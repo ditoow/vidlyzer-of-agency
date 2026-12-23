@@ -18,6 +18,8 @@ local ASPECT = 0.495
 -- Ruang untuk kapsul skuter di bawah layar. Layar HP mendatar terlalu pendek untuk menyisakannya.
 local SCOOTER_SPACE = 70
 local SHORT_SCREEN = 480
+-- Tepi kiri untuk tombol HP; tombol itu yang menutup HP, jadi tidak boleh tertutup.
+local LAUNCHER_SPACE = 64
 local BEZEL = 10
 local SCREEN_RADIUS = 44
 local STATUS_HEIGHT = 46
@@ -122,9 +124,10 @@ function PhoneShell.new(parent: ScreenGui, apps: { App }, callbacks: { onApp: (s
 		local compact = available.Y < SHORT_SCREEN
 		local reserved = if compact then 0 else SCOOTER_SPACE
 		local height = math.min(available.Y - reserved - 12, MAX_HEIGHT)
-		local width = math.min(available.X - 24, math.max(height * ASPECT, MIN_WIDTH))
-		root.Size = UDim2.fromOffset(math.floor(width), math.floor(height))
-		restPosition = UDim2.new(0.5, 0, 0.5, -reserved // 2)
+		local width = math.floor(math.min(available.X - LAUNCHER_SPACE - 8, math.max(height * ASPECT, MIN_WIDTH)))
+		local shift = math.max(LAUNCHER_SPACE - (available.X - width) // 2, 0)
+		root.Size = UDim2.fromOffset(width, math.floor(height))
+		restPosition = UDim2.new(0.5, shift, 0.5, -reserved // 2)
 		root.Position = restPosition
 		layoutHome(compact)
 	end
@@ -217,7 +220,7 @@ function PhoneShell.new(parent: ScreenGui, apps: { App }, callbacks: { onApp: (s
 	page.BackgroundTransparency = 1
 	page.BorderSizePixel = 0
 	page.Position = UDim2.fromOffset(16, STATUS_HEIGHT)
-	page.Size = UDim2.new(1, -32, 1, -STATUS_HEIGHT - DOCK_HEIGHT - 58)
+	page.Size = UDim2.new(1, -32, 1, -STATUS_HEIGHT - DOCK_HEIGHT - 20)
 	page.CanvasSize = UDim2.new()
 	page.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	page.ScrollBarThickness = 0
@@ -286,15 +289,6 @@ function PhoneShell.new(parent: ScreenGui, apps: { App }, callbacks: { onApp: (s
 	parent:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	fit()
 
-	local closePill = frosted(home, "ClosePill", 15)
-	closePill.AnchorPoint = Vector2.new(0.5, 1)
-	closePill.Position = UDim2.new(0.5, 0, 1, -DOCK_HEIGHT - 20)
-	closePill.Size = UDim2.fromOffset(104, 30)
-	local closeLabel = text(closePill, "Tutup HP", 15, TEXT_BOLD, WHITE)
-	closeLabel.Size = UDim2.fromScale(1, 1)
-	closeLabel.TextXAlignment = Enum.TextXAlignment.Center
-	hitArea(closePill, callbacks.onClose).Modal = true -- kursor bebas selama HP terbuka
-
 	local dock = frosted(home, "Dock", 32)
 	dock.AnchorPoint = Vector2.new(0, 1)
 	dock.Position = UDim2.new(0, 10, 1, -10)
@@ -318,6 +312,7 @@ function PhoneShell.new(parent: ScreenGui, apps: { App }, callbacks: { onApp: (s
 		local hit = hitArea(slot, function()
 			callbacks.onApp(app.id)
 		end)
+		hit.Modal = true -- kursor bebas selama layar utama terbuka
 		hit:GetPropertyChangedSignal("GuiState"):Connect(function()
 			pop.Scale = if hit.GuiState == Enum.GuiState.Press then 0.9 elseif hit.GuiState == Enum.GuiState.Hover then 1.06 else 1
 		end)

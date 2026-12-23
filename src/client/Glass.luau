@@ -121,7 +121,7 @@ function Glass.button(name: string, text: string, onActivated: () -> ()): (Frame
 end
 
 -- Tombol bundar berisi satu ikon.
-function Glass.iconButton(name: string, icon: string, onActivated: () -> ()): (Frame, TextLabel)
+function Glass.iconButton(name: string, icon: string, onActivated: () -> ()): Frame
 	local pill, label = Glass.pill(name, Glass.BUTTON_HEIGHT, 0, 26)
 	pill.AutomaticSize = Enum.AutomaticSize.None
 	pill.Size = UDim2.fromOffset(Glass.BUTTON_HEIGHT, Glass.BUTTON_HEIGHT)
@@ -130,7 +130,7 @@ function Glass.iconButton(name: string, icon: string, onActivated: () -> ()): (F
 	label.FontFace = Glass.ICON_FONT
 	label.Text = icon
 	addHit(pill, onActivated)
-	return pill, label
+	return pill
 end
 
 return Glass
