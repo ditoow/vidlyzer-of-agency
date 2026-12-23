@@ -10,6 +10,11 @@ local Glass = {}
 Glass.TRANSPARENCY = 0.45
 -- Sama dengan tinggi tombol bawaan Roblox di baris atas.
 Glass.BUTTON_HEIGHT = 44
+-- Ikon ditulis sebagai teks berisi nama ikonnya, misalnya "wallet".
+Glass.ICON_FONT = Font.new(
+	"rbxasset://LuaPackages/Packages/_Index/BuilderIcons/BuilderIcons/BuilderIcons.json",
+	Enum.FontWeight.Bold
+)
 
 -- Menjadikan frame sebagai kapsul kaca: blur latar, tint gelap, kilau tepi, dan bayangan.
 function Glass.apply(frame: Frame)
@@ -91,11 +96,8 @@ function Glass.pill(name: string, height: number, padding: number, textSize: num
 	return pill, label
 end
 
--- Kapsul saldo yang bisa diklik. Area kliknya terpisah karena gradien kaca ikut mewarnai teks tombol.
-function Glass.button(name: string, text: string, onActivated: () -> ()): (Frame, TextLabel)
-	local pill, label = Glass.pill(name, Glass.BUTTON_HEIGHT, 18, 22)
-	label.Text = text
-
+-- Area kliknya terpisah karena gradien kaca ikut mewarnai teks tombol.
+local function addHit(pill: Frame, onActivated: () -> ())
 	local hit = Instance.new("TextButton")
 	hit.Name = "Hit"
 	hit.BackgroundTransparency = 1
@@ -108,8 +110,27 @@ function Glass.button(name: string, text: string, onActivated: () -> ()): (Frame
 			else Glass.TRANSPARENCY
 	end)
 	hit.Parent = pill
+end
 
+-- Kapsul saldo yang bisa diklik.
+function Glass.button(name: string, text: string, onActivated: () -> ()): (Frame, TextLabel)
+	local pill, label = Glass.pill(name, Glass.BUTTON_HEIGHT, 18, 22)
+	label.Text = text
+	addHit(pill, onActivated)
 	return pill, label
+end
+
+-- Tombol bundar berisi satu ikon.
+function Glass.iconButton(name: string, icon: string, onActivated: () -> ()): Frame
+	local pill, label = Glass.pill(name, Glass.BUTTON_HEIGHT, 0, 26)
+	pill.AutomaticSize = Enum.AutomaticSize.None
+	pill.Size = UDim2.fromOffset(Glass.BUTTON_HEIGHT, Glass.BUTTON_HEIGHT)
+	label.AutomaticSize = Enum.AutomaticSize.None
+	label.Size = UDim2.fromScale(1, 1)
+	label.FontFace = Glass.ICON_FONT
+	label.Text = icon
+	addHit(pill, onActivated)
+	return pill
 end
 
 return Glass
