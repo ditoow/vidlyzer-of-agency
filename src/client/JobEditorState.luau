@@ -17,11 +17,9 @@ function JobEditorState:setProject(project)
 	local nextId = if project then project.id else nil
 	if oldId ~= nextId then
 		self.opened = false
+		-- Pilihan sengaja kosong: mencocokkan brief adalah bagian yang dinilai.
 		self.draft = if project then {
 			projectId = project.id,
-			cover = project.cover,
-			tone = project.tone,
-			brightness = project.brightness,
 		} else nil
 	end
 	self.project = project
@@ -88,6 +86,11 @@ function JobEditorState:getDraft()
 		tone = self.draft.tone,
 		brightness = self.draft.brightness,
 	}
+end
+
+function JobEditorState:isComplete()
+	local draft = self.draft
+	return draft ~= nil and draft.cover ~= nil and draft.tone ~= nil and draft.brightness ~= nil
 end
 
 return JobEditorState

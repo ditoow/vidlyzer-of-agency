@@ -2,10 +2,14 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Input = game:GetService("UserInputService")
 local Capture = game:GetService("CaptureService")
+local HttpService = game:GetService("HttpService")
+local Prompts = game:GetService("ProximityPromptService")
+local TextChatService = game:GetService("TextChatService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Photo = require(script.Parent.JobCameraPhoto)
 local createView = require(script.Parent.JobCameraView)
+local JobSight = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("JobSight"))
 local player = Players.LocalPlayer
 local jobsRemote = ReplicatedStorage:WaitForChild("VidlyJobs")
 local photos = Photo.new()
@@ -18,6 +22,47 @@ local tones = {
 	{ "Sejuk", Color3.fromRGB(199, 231, 255) },
 }
 local brightness = { 0, 15, -15 }
+
+-- Di atas Scooter dan Fly, supaya E tidak ikut menaikkan skuter saat memotret.
+local INPUT_PRIORITY = 2000
+
+local function isTyping()
+	if Input:GetFocusedTextBox() then
+		return true
+	end
+	local bar = TextChatService:FindFirstChildOfClass("ChatInputBarConfiguration")
+	return bar ~= nil and bar.IsFocused
+end
+
+-- Keluar dari LockFirstPerson tidak memundurkan kamera, jadi kursor tetap terkunci di tengah layar.
+-- Batas minimum zoom dinaikkan sebentar agar kamera kembali ke jarak semula.
+local pendingZoom
+
+local function finishZoom()
+	if pendingZoom then
+		player.CameraMinZoomDistance = pendingZoom.minimum
+		pendingZoom = nil
+	end
+end
+
+local function zoomDistance(camera)
+	return if pendingZoom then pendingZoom.distance else (camera.CFrame.Position - camera.Focus.Position).Magnitude
+end
+
+local function restoreZoom(distance)
+	finishZoom()
+	if player.CameraMode ~= Enum.CameraMode.Classic or distance <= player.CameraMinZoomDistance then
+		return
+	end
+	local record = { minimum = player.CameraMinZoomDistance, distance = distance }
+	pendingZoom = record
+	player.CameraMinZoomDistance = math.min(distance, player.CameraMaxZoomDistance)
+	task.delay(0.15, function()
+		if pendingZoom == record then
+			finishZoom()
+		end
+	end)
+end
 
 function JobCamera.close()
 	if closeActive then
@@ -44,22 +89,64 @@ function JobCamera.open(options)
 		return false
 	end
 
-	local view = createView(player:WaitForChild("PlayerGui"), options.example)
+	local playerGui = player:WaitForChild("PlayerGui")
+	local distanceBefore = zoomDistance(camera)
+	finishZoom()
 	local mode, fov, mouse = player.CameraMode, camera.FieldOfView, Input.MouseBehavior
+	local promptsEnabled = Prompts.Enabled
+	Prompts.Enabled = false
+
+	-- HP dan HUD menutupi bidikan. Kontrol sentuh tetap ada, kecuali saat foto diambil.
+	local hidden = {}
+	local touchGui
+	for _, other in playerGui:GetChildren() do
+		if other:IsA("ScreenGui") and other.Enabled then
+			if other.Name == "TouchGui" then
+				touchGui = other
+			else
+				other.Enabled = false
+				table.insert(hidden, other)
+			end
+		end
+	end
+	local view = createView(playerGui, options.example)
+	local function setCaptureUi(visible)
+		view.gui.Enabled = visible
+		if touchGui then
+			touchGui.Enabled = visible
+		end
+	end
+
+	local controls = Instance.new("InputContext")
+	controls.Name = "JobCameraContext"
+	controls.Priority = INPUT_PRIORITY
+	controls.Sink = true
 	local connections = {}
 	local function listen(signal, callback)
 		table.insert(connections, signal:Connect(callback))
 	end
+	local closed = false
 	local function close()
+		if closed then
+			return
+		end
+		closed = true
 		closeActive = nil
 		for _, connection in connections do
 			connection:Disconnect()
 		end
 		photos:discard()
+		setCaptureUi(true)
 		view.gui:Destroy()
+		controls:Destroy()
+		for _, other in hidden do
+			other.Enabled = true
+		end
+		Prompts.Enabled = promptsEnabled
 		player.CameraMode = mode
 		camera.FieldOfView = fov
 		Input.MouseBehavior = mouse
+		restoreZoom(distanceBefore)
 		if options.onClosed then
 			options.onClosed()
 		end
@@ -70,14 +157,20 @@ function JobCamera.open(options)
 	player.CameraMode = Enum.CameraMode.LockFirstPerson
 	camera.FieldOfView = 60
 
-	local ray = RaycastParams.new()
-	ray.FilterType = Enum.RaycastFilterType.Exclude
-	ray.FilterDescendantsInstances = { character }
+	local ray = JobSight.params({ character })
 	local messages = {
 		object = "Arahkan kamera ke " .. options.label,
 		far = "Terlalu jauh, mendekatlah",
 		near = "Terlalu dekat, mundur sedikit",
 		blocked = "Objek terhalang, geser posisi",
+		turned = "Model membelakangi kamera, pindah ke depannya",
+	}
+	local rejections = {
+		project = "Proyek ini sudah tidak aktif.",
+		target = "Model sudah pergi. Keluar lalu mulai foto model lagi.",
+		camera = "Posisi kamera tidak terbaca. Diam sebentar lalu foto lagi.",
+		composition = "Objek terlalu di pinggir. Taruh di tengah bingkai.",
+		timeout = "Server belum menjawab. Coba foto lagi.",
 	}
 
 	local function inspect()
@@ -91,9 +184,13 @@ function JobCamera.open(options)
 		end
 		local point, visible = camera:WorldToViewportPoint(center)
 		local offset = center - camera.CFrame.Position
-		local hit = workspace:Raycast(camera.CFrame.Position, offset, ray)
-		local blocked = hit and hit.Instance ~= target and not hit.Instance:IsDescendantOf(target)
-		local problem = Photo.problem(visible, offset.Magnitude, blocked, options.minDistance, options.maxDistance)
+		local sight
+		if options.sight then
+			sight = options.sight(target, camera.CFrame.Position, character)
+		elseif not JobSight.canSee(camera.CFrame.Position, center, ray, target) then
+			sight = "blocked"
+		end
+		local problem = Photo.problem(visible, offset.Magnitude, sight, options.minDistance, options.maxDistance)
 		if problem then
 			return problem
 		end
@@ -120,14 +217,16 @@ function JobCamera.open(options)
 	end
 
 	local noticeUntil = 0
-	local function resume(message)
+	local saving = false
+	local function resume(message, duration)
 		pending = nil
+		saving = false
 		photos:discard()
 		view.review.Visible = false
 		view.image.Image = ""
 		view.aim.Visible = true
 		view.hint.Text = message
-		noticeUntil = os.clock() + 2
+		noticeUntil = os.clock() + (duration or 2)
 	end
 
 	local function shutter()
@@ -142,10 +241,12 @@ function JobCamera.open(options)
 		local shot = photos:beginCapture(options.id, frame)
 		pending = shot
 		view.aim.Visible = false
+		setCaptureUi(false)
 		local function finish(image)
 			if closeActive ~= close or pending ~= shot or view.review.Visible then
 				return
 			end
+			setCaptureUi(true)
 			if not shot:preview(image) then
 				resume("Foto gagal, coba lagi")
 				return
@@ -183,25 +284,38 @@ function JobCamera.open(options)
 		updatePreview()
 	end)
 	listen(view.retry.Activated, function()
-		resume("Bidik lagi")
+		if not saving then
+			resume("Bidik lagi")
+		end
 	end)
+
+	local function submit(frame)
+		local accepted
+		local requestId = HttpService:GenerateGUID(false)
+		frame.requestId = requestId
+		local connection = jobsRemote.OnClientEvent:Connect(function(_, _, replyId, ok, reason, score)
+			if replyId == requestId then
+				accepted = { ok = ok, reason = reason, score = score }
+			end
+		end)
+		jobsRemote:FireServer("SavePhoto", options.projectId, options.objective, frame, requestId)
+		local deadline = os.clock() + 5
+		repeat task.wait() until accepted or os.clock() >= deadline
+		connection:Disconnect()
+		if not accepted then
+			return false, "timeout"
+		end
+		frame.score = accepted.score
+		return accepted.ok, accepted.reason
+	end
 	listen(view.save.Activated, function()
-		if pending and pending:save(function(frame)
-			local accepted
-			local connection
-			connection = jobsRemote.OnClientEvent:Connect(function(current, objective, requestId, ok, reason, score)
-				if requestId == frame.requestId then
-					accepted = { ok, reason, score }
-				end
-			end)
-			frame.requestId = game:GetService("HttpService"):GenerateGUID(false)
-			jobsRemote:FireServer("SavePhoto", options.projectId, options.objective, frame, frame.requestId)
-			local deadline = os.clock() + 5
-			repeat task.wait() until accepted or os.clock() >= deadline
-			connection:Disconnect()
-			if accepted and accepted[1] then frame.score = accepted[3] end
-			return accepted ~= nil and accepted[1], accepted and accepted[2]
-		end) then
+		if saving or not pending then
+			return
+		end
+		saving = true
+		view.save.Text = "Menyimpan..."
+		local saved, reason = pending:save(submit)
+		if saved then
 			local result = photos:get(options.id)
 			result.tone = tones[tone][1]
 			result.brightness = brightness[level]
@@ -209,22 +323,31 @@ function JobCamera.open(options)
 			if options.onSaved then
 				options.onSaved(result)
 			end
-		else
-			view.hint.Text = "Foto ditolak server, hasil lama tetap tersimpan"
+		elseif not closed then
+			view.save.Text = "Simpan"
+			resume("Foto belum tersimpan. " .. (rejections[reason] or messages[reason] or "Coba lagi."), 3.5)
 		end
 	end)
-	listen(Input.InputBegan, function(input, processed)
-		if processed then return end
-		if input.KeyCode == Enum.KeyCode.X then
-			close()
-		elseif input.KeyCode == Enum.KeyCode.F then
-			shutter()
-		elseif input.KeyCode == Enum.KeyCode.E then
-			zoom(-10)
-		elseif input.KeyCode == Enum.KeyCode.Q then
-			zoom(10)
-		end
-	end)
+
+	local function bind(name, key, callback)
+		local action = Instance.new("InputAction")
+		action.Name = name
+		action.Type = Enum.InputActionType.Bool
+		local binding = Instance.new("InputBinding")
+		binding.KeyCode = key
+		binding.Parent = action
+		action.Parent = controls
+		listen(action.Pressed, function()
+			if not isTyping() then
+				callback()
+			end
+		end)
+	end
+	bind("Exit", Enum.KeyCode.X, close)
+	bind("Shutter", Enum.KeyCode.F, shutter)
+	bind("ZoomIn", Enum.KeyCode.E, function() zoom(-10) end)
+	bind("ZoomOut", Enum.KeyCode.Q, function() zoom(10) end)
+	controls.Parent = ReplicatedStorage
 	listen(RunService.PreRender, function()
 		if pending or os.clock() < noticeUntil then return end
 		local problem = inspect()

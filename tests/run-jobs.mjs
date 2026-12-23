@@ -29,7 +29,8 @@ const composition = read("tests/JobComposition.luau").replace(
 await vm.loadstring(composition, "JobComposition", true)();
 const camera = read("tests/JobCamera.luau")
 	.replace('local Photo = require("../src/client/JobCameraPhoto")', `local Photo = ${inlineModule("src/client/JobCameraPhoto.luau")}`)
-	.replace('local JobTargets = require("../src/shared/JobTargets")', `local JobTargets = ${inlineModule("src/shared/JobTargets.luau")}`);
+	.replace('local JobTargets = require("../src/shared/JobTargets")', `local JobTargets = ${inlineModule("src/shared/JobTargets.luau")}`)
+	.replace('local JobSight = require("../src/shared/JobSight")', `local JobSight = ${inlineModule("src/shared/JobSight.luau")}`);
 await vm.loadstring(camera, "JobCamera", true)();
 const editor = read("tests/JobEditor.luau")
 	.replace(

@@ -4,6 +4,7 @@ local CollectionService = game:GetService("CollectionService")
 local Rupiah = require(ReplicatedStorage.Shared.Rupiah)
 local NpcScript = require(ReplicatedStorage.Shared.NpcScript)
 local JobTargets = require(ReplicatedStorage.Shared.JobTargets)
+local JobSight = require(ReplicatedStorage.Shared.JobSight)
 local Jobs = require(script.Parent.Jobs)
 local NpcActor = require(script.Parent.NpcActor)
 local JobModelPhoto = require(script.Parent.JobModelPhoto)
@@ -100,19 +101,39 @@ local function clearEmptyPhotoFolders(ownerFolder)
 	end
 end
 
+-- Titik pertama yang tidak ditempati pemain, NPC, atau pelanggan pemain lain.
+local function chooseModelSpot(kind)
+	local occupants = CollectionService:GetTagged(NpcScript.CHARACTER_TAG)
+	for _, other in Players:GetPlayers() do
+		if other.Character then
+			table.insert(occupants, other.Character)
+		end
+	end
+	local spots = JobTargets.modelSpots[kind]
+	local chosen = spots[1]
+	for _, spot in spots do
+		local free = true
+		for _, occupant in occupants do
+			if occupant:IsDescendantOf(workspace)
+				and ((occupant:GetPivot().Position - spot) * Vector3.new(1, 0, 1)).Magnitude < 3
+			then
+				free = false
+				break
+			end
+		end
+		if free then
+			chosen = spot
+			break
+		end
+	end
+	local hit = workspace:Raycast(chosen + Vector3.new(0, 3, 0), Vector3.new(0, -8, 0), JobSight.params(occupants))
+	return if hit then hit.Position else chosen
+end
+
 local function createModelTarget(player)
 	local project = Jobs.get(player)
-	local locationObjective = if project and project.kind == "Park" then "Plants" else "Coffee"
-	local location = JobTargets.resolve(workspace, locationObjective)
-	if not location or not (location:IsA("BasePart") or location:IsA("Model")) then
-		return nil, "object"
-	end
-
-	local locationPosition = location:GetPivot().Position
-	local offset = if project and project.kind == "Park" then Vector3.new(0, 0, 8) else Vector3.new(-4, 0, 0)
-	local floorOrigin = locationPosition + offset + Vector3.new(0, 12, 0)
-	local floorHit = workspace:Raycast(floorOrigin, Vector3.new(0, -32, 0))
-	local floorPosition = if floorHit then floorHit.Position else locationPosition + offset - Vector3.new(0, 3, 0)
+	local isPark = project ~= nil and project.kind == "Park"
+	local floorPosition = chooseModelSpot(if isPark then "Park" else "Cafe")
 	local rootFolder = ensureFolder(workspace, "VidlyJobModels")
 	local ownerFolder = ensureFolder(rootFolder, tostring(player.UserId))
 	local oldTarget = ownerFolder:FindFirstChild("Customer")
@@ -125,8 +146,8 @@ local function createModelTarget(player)
 		actor = NpcActor.new(NpcScript.cast[1], { bottom = Vector3.zero, top = Vector3.zero })
 		actor.model.Name = "Customer"
 		actor:enter(floorPosition, ownerFolder)
-		actor:face(locationPosition)
-		if not (project and project.kind == "Park") then
+		actor:face(floorPosition + Vector3.new(0, 0, 10))
+		if not isPark then
 			actor:hold("Cup")
 			local heldCup = actor.model:FindFirstChild("Cup")
 			if heldCup then
@@ -137,7 +158,7 @@ local function createModelTarget(player)
 				end
 			end
 		end
-		actor:setPose(if project and project.kind == "Park" then "Relax" else "WatchCup")
+		actor:setPose(if isPark then "Relax" else "WatchCup")
 		return actor.model
 	end)
 	if not ok or not target then
@@ -180,23 +201,29 @@ local MODEL_SAMPLES = {
 	Vector3.new(0, 0, -0.45), Vector3.new(0, 0, 0.45),
 }
 
-local function measureModelPhoto(player, target, frame, project)
+-- Data kamera dari klien hanya dipakai kalau masuk akal dan dekat dengan karakternya.
+local function validFrame(player, frame)
 	if type(frame) ~= "table" then
-		return nil, "camera"
+		return false
 	end
 	local cameraFrame, fov, aspect = frame.camera, frame.fov, frame.aspect
 	if typeof(cameraFrame) ~= "CFrame" or not finite(fov) or fov < 20 or fov > 80 or not finite(aspect) or aspect < 0.2 or aspect > 5 then
-		return nil, "camera"
+		return false
 	end
-	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	if not root or (cameraFrame.Position - root.Position).Magnitude > 18 then
-		return nil, "camera"
-	end
-	for _, component in cameraFrame:GetComponents() do
+	for _, component in { cameraFrame:GetComponents() } do
 		if not finite(component) then
-			return nil, "camera"
+			return false
 		end
 	end
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	return root ~= nil and (cameraFrame.Position - root.Position).Magnitude <= 18
+end
+
+local function measureModelPhoto(player, target, frame, project)
+	if not validFrame(player, frame) then
+		return nil, "camera"
+	end
+	local cameraFrame, fov, aspect = frame.camera, frame.fov, frame.aspect
 
 	local parkPose = project and project.kind == "Park"
 	local face = target:FindFirstChild("Head")
@@ -213,23 +240,21 @@ local function measureModelPhoto(player, target, frame, project)
 		return nil, "object"
 	end
 
+	local origin = cameraFrame.Position
+	if not JobSight.isFacing(face.CFrame.LookVector, face.Position, origin, JobSight.SERVER_FACING) then
+		return nil, "turned"
+	end
+
 	local samples = {}
 	local clearCount = 0
 	local faceVisible = false
 	local cupVisible = false
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { player.Character }
+	local params = JobSight.params({ player.Character, target })
 	local function sample(part, kind)
 		for _, offset in MODEL_SAMPLES do
 			local point = part.CFrame:PointToWorldSpace(offset * part.Size)
 			table.insert(samples, cameraFrame:PointToObjectSpace(point))
-			local hit = workspace:Raycast(cameraFrame.Position, point - cameraFrame.Position, params)
-			local visible = false
-			if hit then
-				visible = if kind == "Face" then hit.Instance == face else hit.Instance:IsDescendantOf(subject)
-			end
-			if visible then
+			if JobSight.canSee(origin, point, params, target) then
 				clearCount += 1
 				if kind == "Face" then
 					faceVisible = true
@@ -376,7 +401,7 @@ collaborationRemote.OnServerEvent:Connect(function(player, action, projectId, va
 		if not invitation then
 			local messages = {
 				project = "Simpan dua foto objek sebelum mengundang model.",
-				distance = "Ajak teman yang berada di dekat meja bistro.",
+				distance = "Ajak teman yang berdiri di dekatmu di lokasi foto model.",
 				busy = "Teman itu sedang menerima undangan lain.",
 				pending = "Tunggu jawaban undangan sebelumnya.",
 			}
@@ -446,51 +471,52 @@ remote.OnServerEvent:Connect(function(player, action, projectId, objective, fram
 		return
 	end
 	local project = Jobs.get(player)
-	if not project or project.id ~= projectId or (objective ~= "Coffee" and objective ~= "Facade") then
+	local limits = JobTargets.limits[objective]
+	if not project or project.id ~= projectId or not limits or not table.find(project.objectives, objective) then
 		reply(false, "project")
 		return
 	end
-	local cameraFrame, fov, aspect = frame.camera, frame.fov, frame.aspect
-	if typeof(cameraFrame) ~= "CFrame" or not finite(fov) or fov < 20 or fov > 80 or not finite(aspect) or aspect < 0.2 or aspect > 5 then
+	if not validFrame(player, frame) then
 		reply(false, "camera")
 		return
-	end
-	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	if not root or (cameraFrame.Position - root.Position).Magnitude > 18 then
-		reply(false, "camera")
-		return
-	end
-	for _, component in cameraFrame:GetComponents() do
-		if not finite(component) then
-			reply(false, "camera")
-			return
-		end
 	end
 	local target = JobTargets.resolve(workspace, objective)
 	if not target or not (target:IsA("BasePart") or target:IsA("Model")) then
 		reply(false, "object")
 		return
 	end
-	local pivot = target:GetPivot()
-	local center = cameraFrame:PointToObjectSpace(pivot.Position)
+	local cameraFrame, fov, aspect = frame.camera, frame.fov, frame.aspect
+	local origin = cameraFrame.Position
+	local center = JobTargets.center(target, objective)
+	local distance = (center - origin).Magnitude
+	if distance < limits[1] or distance > limits[2] then
+		reply(false, if distance < limits[1] then "near" else "far")
+		return
+	end
 	local samples = {}
 	local parts = if target:IsA("BasePart") then { target } else target:GetDescendants()
 	local clearCount = 0
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { player.Character }
+	local params = JobSight.params({ player.Character })
 	for _, part in parts do
 		if part:IsA("BasePart") then
 			for _, corner in CORNERS do
 				local point = part.CFrame:PointToWorldSpace(corner * part.Size / 2)
 				table.insert(samples, cameraFrame:PointToObjectSpace(point))
-				local hit = workspace:Raycast(cameraFrame.Position, point - cameraFrame.Position, params)
-				if hit and (hit.Instance == target or hit.Instance:IsDescendantOf(target)) then clearCount += 1 end
+				if JobSight.canSee(origin, point, params, target) then
+					clearCount += 1
+				end
 			end
 		end
 	end
-	if #samples == 0 then reply(false, "object"); return end
-	local score = scoreComposition(objective, fov, aspect, center, samples, clearCount)
+	if #samples == 0 then
+		reply(false, "object")
+		return
+	end
+	if clearCount == 0 then
+		reply(false, "blocked")
+		return
+	end
+	local score = scoreComposition(objective, fov, aspect, cameraFrame:PointToObjectSpace(center), samples, clearCount)
 	if not score or not Jobs.save(player, projectId, objective, score) then
 		reply(false, "composition")
 		return

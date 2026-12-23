@@ -11,6 +11,7 @@ local JobCamera = require(script.Parent.JobCamera)
 local JobEditor = require(script.Parent.JobEditor)
 local editorRemote = ReplicatedStorage:WaitForChild("VidlyJobEditor")
 local JobTargets = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("JobTargets"))
+local JobSight = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("JobSight"))
 local green = Color3.fromRGB(22, 65, 51)
 local cream = Color3.fromRGB(255, 247, 228)
 local orange = Color3.fromRGB(255, 159, 75)
@@ -90,18 +91,20 @@ layout.Padding = UDim.new(0, 10)
 layout.SortOrder = Enum.SortOrder.LayoutOrder
 layout.Parent = body
 
--- Titik dari src/art/vidly.py, termasuk offset origin map.
+-- Tempat berdiri untuk memotret; objeknya sendiri diatur di JobTargets.
+local cafeModel = JobTargets.modelSpots.Cafe[1]
+local parkModel = JobTargets.modelSpots.Park[1]
 local destinations = {
-	Cafe = { "Depan kafe", Vector3.new(-16, 15.64, -23) },
-	Coffee = { "Gelas kopi", Vector3.new(-7.62, 4.31, -54.75) },
-	Bistro = { "Model di meja bistro", Vector3.new(-7, 4, -55) },
-	ParkPanorama = { "Panorama Taman Literasi", Vector3.new(-55, 8, -26) },
-	ParkPlants = { "Detail tanaman", Vector3.new(-81, 3, -30) },
-	ParkModel = { "Model santai di taman", Vector3.new(-81, 3, -22) },
-	Panorama = { "Panorama Taman Literasi", Vector3.new(-55, 8, -26) },
-	Plants = { "Detail tanaman", Vector3.new(-81, 3, -30) },
-	Studio = { "Komputer Studio di atas", Vector3.new(-18, 24, -43) },
+	Cafe = { "Depan kafe", Vector3.new(-22, 4, -13) },
+	Coffee = { "Gelas kopi", Vector3.new(-23.75, 5, -71.85) },
+	Bistro = { "Model di meja bistro", cafeModel },
+	ParkPanorama = { "Panorama Taman Literasi", Vector3.new(-38, 4, -31) },
+	ParkPlants = { "Detail tanaman", Vector3.new(-87, 3, -15.7) },
+	ParkModel = { "Model santai di taman", parkModel },
+	Studio = { "Komputer Studio di atas", Vector3.new(-24, 24, -49.7) },
 }
+destinations.Panorama = destinations.ParkPanorama
+destinations.Plants = destinations.ParkPlants
 
 local project
 local confirming = false
@@ -195,6 +198,8 @@ end)
 declineInvite.Size = UDim2.new(0.5, -25, 0, 42)
 declineInvite.Position = UDim2.new(0.5, 7, 1, -54)
 declineInvite.ZIndex = 31
+-- Modal membebaskan kursor selama tombolnya terlihat, termasuk di sudut pandang orang pertama.
+declineInvite.Modal = true
 
 editorRemote.OnClientEvent:Connect(function(action, projectId, detail)
 	if action == "Open" then
@@ -285,15 +290,40 @@ RunService.RenderStepped:Connect(function()
 end)
 
 local drawShop, closeShop
-local function openCapture(projectId, objective, labelText, example, minimum, maximum, modelUserId, modelKind)
+
+-- Aturannya sama dengan pemeriksaan server, supaya petunjuk dan hasil simpan tidak bertentangan.
+local function modelSight(modelKind)
+	return function(target, origin, character)
+		local head = target:FindFirstChild("Head")
+		local subject = if modelKind == "Park" then target:FindFirstChild("UpperTorso") or target:FindFirstChild("Torso")
+			else target:FindFirstChild("Cup")
+		if not head or not subject then
+			return "object"
+		end
+		if not JobSight.isFacing(head.CFrame.LookVector, head.Position, origin, JobSight.CLIENT_FACING) then
+			return "turned"
+		end
+		local params = JobSight.params({ character, target })
+		if not JobSight.canSee(origin, head.Position, params, target)
+			or not JobSight.canSee(origin, subject:GetPivot().Position, params, target)
+		then
+			return "blocked"
+		end
+		return nil
+	end
+end
+
+local function openCapture(projectId, objective, labelText, example, modelUserId, modelKind)
+	local limits = JobTargets.limits[objective]
 	local opened = JobCamera.open({
 		id = objective,
 		projectId = projectId,
 		objective = objective,
 		label = labelText,
 		example = example,
-		minDistance = minimum,
-		maxDistance = maximum,
+		minDistance = limits[1],
+		maxDistance = limits[2],
+		sight = if objective == "Model" then modelSight(modelKind) else nil,
 		resolve = function()
 			if objective == "Model" and modelUserId then
 				local modelPlayer = Players:GetPlayerByUserId(modelUserId)
@@ -323,7 +353,7 @@ local function openCapture(projectId, objective, labelText, example, minimum, ma
 	return opened
 end
 
-local function requestModelCapture(projectId, labelText, example, minimum, maximum, modelUserId, modelKind)
+local function requestModelCapture(projectId, labelText, example, modelUserId, modelKind)
 	if pendingModelStart then
 		return
 	end
@@ -333,8 +363,6 @@ local function requestModelCapture(projectId, labelText, example, minimum, maxim
 		projectId = projectId,
 		label = labelText,
 		example = example,
-		minimum = minimum,
-		maximum = maximum,
 		modelUserId = modelUserId,
 		modelKind = modelKind,
 	}
@@ -408,30 +436,30 @@ render = function()
 		else
 			line("Foto model terbuka setelah dua foto objek disimpan.")
 		end
-		local function capture(objective, labelText, example, minimum, maximum)
+		local function capture(objective, labelText, example)
 			button(body, "Foto " .. labelText, orange, function()
 				local id = project.id
 				if objective == "Model" then
-					requestModelCapture(id, labelText, example, minimum, maximum, nil, project.kind)
+					requestModelCapture(id, labelText, example, nil, project.kind)
 				else
-					openCapture(id, objective, labelText, example, minimum, maximum)
+					openCapture(id, objective, labelText, example)
 				end
 			end)
 		end
 		if isPark then
-			capture(firstObjective, "panorama taman", "Contoh • suasana taman dan papan terlihat", 8, 50)
-			capture(secondObjective, "detail tanaman", "Contoh • daun memenuhi bagian tengah", 2, 14)
+			capture(firstObjective, "panorama taman", "Contoh • suasana taman dan papan terlihat")
+			capture(secondObjective, "detail tanaman", "Contoh • daun memenuhi bagian tengah")
 		else
-			capture(firstObjective, "papan nama", "Contoh • papan nama utuh", 5, 40)
-			capture(secondObjective, "gelas kopi", "Contoh • gelas kopi di tengah", 2, 14)
+			capture(firstObjective, "papan nama", "Contoh • papan nama utuh")
+			capture(secondObjective, "gelas kopi", "Contoh • gelas kopi di tengah")
 		end
 		if photos[firstObjective] and photos[secondObjective] then
 			capture("Model", if photos.Model then (if isPark then "ulang model taman" else "ulang pelanggan NPC") else (if isPark then "model santai di taman" else "pelanggan NPC"),
-				if isPark then "Contoh: pose santai dan lingkungan taman terlihat" else "Contoh: wajah dan gelas terlihat", 2, 14)
+				if isPark then "Contoh: pose santai dan lingkungan taman terlihat" else "Contoh: wajah dan gelas terlihat")
 			if modelPartnerUserId and Players:GetPlayerByUserId(modelPartnerUserId) then
 				local partnerId = modelPartnerUserId
 				button(body, `Foto bersama {modelPartnerName or "teman"}`, green, function()
-					requestModelCapture(activeProjectId, "teman yang berpose", "Contoh: wajah dan lingkungan terlihat", 2, 14, partnerId, project.kind)
+					requestModelCapture(activeProjectId, "teman yang berpose", "Contoh: wajah dan lingkungan terlihat", partnerId, project.kind)
 				end)
 			else
 				local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -505,6 +533,7 @@ launcher.Size = UDim2.fromOffset(106, 46)
 local close = button(phone, "Tutup", green, toggle)
 close.Size = UDim2.fromOffset(76, 44)
 close.Position = UDim2.new(1, -86, 0, 8)
+close.Modal = true
 
 remote.OnClientEvent:Connect(function(current, objective, requestId, ok, reason, modelUserId)
 	if objective == "ModelStart" then
@@ -515,14 +544,14 @@ remote.OnClientEvent:Connect(function(current, objective, requestId, ok, reason,
 			pendingModelStart = nil
 			local partnerStillReady = not pending.modelUserId or modelPartnerUserId == modelUserId
 			if ok and partnerStillReady and phone.Visible and project and project.id == pending.projectId then
-				openCapture(pending.projectId, "Model", pending.label, pending.example, pending.minimum, pending.maximum, modelUserId, pending.modelKind)
+				openCapture(pending.projectId, "Model", pending.label, pending.example, modelUserId, pending.modelKind)
 			else
 				if ok then
 					remote:FireServer("StopModelPhoto", pending.projectId)
 				end
 				modelMessage = if reason == "project" then "Simpan dua foto objek sebelum meminta model."
 					elseif reason == "consent" then "Teman belum menyetujui atau sudah berhenti berpose."
-					elseif reason == "distance" then "Dekatkan teman ke meja bistro."
+					elseif reason == "distance" then "Dekatkan teman ke lokasi foto model."
 					elseif not partnerStillReady then "Teman sudah berhenti berpose."
 					else "Pelanggan belum siap. Coba lagi sebentar."
 			end

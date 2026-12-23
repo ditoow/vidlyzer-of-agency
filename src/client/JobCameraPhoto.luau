@@ -1,6 +1,7 @@
 local Photo = {}
 
-function Photo.problem(inFrame, distance, blocked, minDistance, maxDistance)
+-- sight is nil, "blocked", or "turned"; framing and distance hints come first.
+function Photo.problem(inFrame, distance, sight, minDistance, maxDistance)
 	if not inFrame then
 		return "object"
 	end
@@ -9,7 +10,7 @@ function Photo.problem(inFrame, distance, blocked, minDistance, maxDistance)
 	elseif distance > maxDistance then
 		return "far"
 	end
-	return if blocked then "blocked" else nil
+	return sight
 end
 
 function Photo.new()

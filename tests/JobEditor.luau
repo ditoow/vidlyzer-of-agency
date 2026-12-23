@@ -20,11 +20,14 @@ available.Model = false
 assert(not state:open(photoProvider), "the editor requires the player's local copy of all three photos")
 available.Model = true
 assert(state:open(photoProvider), "a project with all three local photos can open the editor")
+assert(not state:isComplete() and state:getDraft().cover == nil, "the brief answers are not filled in for the player")
 assert(state:setCover("Model", photoProvider), "an available project photo can become the cover")
 assert(not state:setCover("Unknown", photoProvider), "the editor rejects an unsupported cover photo")
 assert(state:setTone("Madu"))
 assert(not state:setTone("Unknown"), "the editor rejects an unsupported tone")
+assert(not state:isComplete(), "a project cannot be sent until all three choices are made")
 assert(state:setBrightness(20))
+assert(state:isComplete())
 assert(not state:setBrightness(999), "the editor rejects unsupported brightness values")
 state:close()
 assert(not state:isOpen())
@@ -68,8 +71,8 @@ state:setProject({
 })
 assert(not state:isOpen(), "a new project closes the previous editor")
 local changedDraft = state:getDraft()
-assert(changedDraft.projectId == 18 and changedDraft.cover == "Facade" and changedDraft.tone == "Madu" and changedDraft.brightness == 20,
-	"a new project receives its own brief defaults")
+assert(changedDraft.projectId == 18 and changedDraft.cover == nil and changedDraft.tone == nil and changedDraft.brightness == nil,
+	"a new project starts with empty editing choices")
 state:setProject(nil)
 assert(state:getDraft() == nil and not state:isOpen(), "ending a project clears its local editor draft")
 
