@@ -1,5 +1,7 @@
 local JobEditorAccess = {}
 
+local CAFE_OBJECTIVES = { "Facade", "Coffee", "Model" }
+
 JobEditorAccess.maxDistance = 8
 JobEditorAccess.computers = {
 	["Desk 1"] = true,
@@ -15,8 +17,13 @@ function JobEditorAccess.validate(project, projectId, computerId, distance)
 		return false, "project"
 	end
 	local photos = project.photos
-	if type(photos) ~= "table" or photos.Facade ~= true or photos.Coffee ~= true or photos.Model ~= true then
+	if type(photos) ~= "table" then
 		return false, "photos"
+	end
+	for _, objective in project.objectives or CAFE_OBJECTIVES do
+		if photos[objective] ~= true then
+			return false, "photos"
+		end
 	end
 	if JobEditorAccess.computers[computerId] ~= true then
 		return false, "computer"

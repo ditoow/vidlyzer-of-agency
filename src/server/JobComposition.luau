@@ -1,7 +1,11 @@
+-- Ideal share of the frame the subject should fill, per objective.
+local IDEAL_EXTENT = { Facade = 0.665, Coffee = 0.277, Model = 0.277, Panorama = 0.25, Plants = 0.5 }
+
 -- All points are in camera space. Only the server supplies subject geometry.
 return function(objective, fov, aspect, center, samples, clearCount)
+	local idealExtent = IDEAL_EXTENT[objective]
 	local centerType = typeof(center)
-	if (objective ~= "Coffee" and objective ~= "Facade" and objective ~= "Model") or type(fov) ~= "number" or fov <= 0 or fov >= 180 or type(aspect) ~= "number" or aspect <= 0 or (centerType ~= "Vector3" and centerType ~= "vector") or type(samples) ~= "table" or #samples == 0 or type(clearCount) ~= "number" then
+	if not idealExtent or type(fov) ~= "number" or fov <= 0 or fov >= 180 or type(aspect) ~= "number" or aspect <= 0 or (centerType ~= "Vector3" and centerType ~= "vector") or type(samples) ~= "table" or #samples == 0 or type(clearCount) ~= "number" then
 		return nil
 	end
 	local scale = 2 * math.tan(math.rad(fov / 2))
@@ -28,7 +32,6 @@ return function(objective, fov, aspect, center, samples, clearCount)
 		end
 	end
 	local extent = math.max(highX - lowX, highY - lowY)
-	local idealExtent = if objective == "Facade" then 0.665 else 0.277
 	local size = math.clamp(1 - math.abs(extent - idealExtent) / idealExtent, 0, 1)
 	local position = math.clamp((0.5 - offset) / 0.44, 0, 1)
 	local visible = math.min(inside, math.max(0, math.floor(clearCount))) / #samples

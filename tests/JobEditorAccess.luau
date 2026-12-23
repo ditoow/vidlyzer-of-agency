@@ -24,4 +24,10 @@ accepted, reason = JobEditorAccess.validate(project, 23, "Window bar 6", 8)
 assert(accepted and reason == nil, "a complete project can open at any of the six computers")
 assert(JobEditorAccess.validate(project, 23, "Desk 4", 8), "the fourth generated desk is a valid computer anchor")
 
+local park = { id = 24, objectives = { "Panorama", "Plants", "Model" }, photos = { Panorama = true, Plants = true, Model = true } }
+assert(JobEditorAccess.validate(park, 24, "Desk 1", 4), "a finished park project can open the editor")
+park.photos = { Facade = true, Coffee = true, Model = true }
+accepted, reason = JobEditorAccess.validate(park, 24, "Desk 1", 4)
+assert(not accepted and reason == "photos", "park projects need their own photos")
+
 print("Job editor open validation passed")

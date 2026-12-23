@@ -19,6 +19,18 @@ local cream = Color3.fromRGB(255, 247, 228)
 local green = Color3.fromRGB(22, 65, 51)
 local orange = Color3.fromRGB(255, 159, 75)
 
+local photoNames = {
+	Facade = "Depan kafe",
+	Coffee = "Gelas kopi",
+	Model = "Foto model",
+	Panorama = "Panorama taman",
+	Plants = "Detail tanaman",
+}
+
+local function percent(value)
+	return `{if value > 0 then "+" else ""}{value}%`
+end
+
 local JobEditor = {}
 
 local function clearGui()
@@ -71,6 +83,8 @@ function JobEditor.showUnavailable(reason)
 		photos = "Simpan tiga foto brief sebelum mengedit.",
 		computer = "Gunakan salah satu komputer Studio.",
 		distance = "Kamu terlalu jauh dari komputer.",
+		editing = "Pilih foto utama, nuansa, dan kecerahan dulu.",
+		data = "Data pemain belum siap. Coba kirim lagi sebentar.",
 	}
 	notify(messages[reason] or "Editor belum bisa dibuka.")
 end
@@ -152,6 +166,7 @@ local function buildGui()
 	closeButton.Font = Enum.Font.BuilderSansBold
 	closeButton.TextSize = 14
 	closeButton.Text = "Tutup"
+	closeButton.Modal = true
 	rounded(closeButton, 12)
 	closeButton.Activated:Connect(JobEditor.close)
 	closeButton.Parent = panel
@@ -205,7 +220,7 @@ local function buildGui()
 	orderNext(coverLabel)
 	local coverButtons = {}
 	for _, objective in JobEditing.covers do
-		local button = makeButton(body, objective, function() end)
+		local button = makeButton(body, photoNames[objective], function() end)
 		orderNext(button)
 		coverButtons[objective] = button
 	end
@@ -223,7 +238,7 @@ local function buildGui()
 	orderNext(brightnessLabel)
 	local brightnessButtons = {}
 	for _, value in JobEditing.brightness do
-		local button = makeButton(body, `{if value > 0 then "+" else ""}{value}%`, function() end)
+		local button = makeButton(body, percent(value), function() end)
 		orderNext(button)
 		brightnessButtons[value] = button
 	end
@@ -232,12 +247,10 @@ local function buildGui()
 	orderNext(sessionNote)
 	local submitButton = makeButton(body, "Kirim proyek ke klien", function()
 		local draft = state:getDraft()
-		if draft then
+		if draft and state:isComplete() then
 			remote:FireServer("Submit", draft.projectId, draft)
 		end
 	end)
-	submitButton.BackgroundColor3 = orange
-	submitButton.TextColor3 = green
 	orderNext(submitButton)
 
 	local function refresh()
@@ -245,7 +258,7 @@ local function buildGui()
 		if not draft or not activeProject then
 			return
 		end
-		local photo = JobCamera.get(draft.cover)
+		local photo = JobCamera.get(draft.cover or (activeProject.objectives or JobEditing.covers)[1])
 		if photo then
 			preview.Image = photo.image
 			local viewport = photo.frame and photo.frame.viewport
@@ -262,9 +275,10 @@ local function buildGui()
 		if color then
 			preview.ImageColor3 = Color3.fromRGB(color[1], color[2], color[3])
 		end
-		light.BackgroundColor3 = if draft.brightness < 0 then Color3.new() else Color3.new(1, 1, 1)
-		light.BackgroundTransparency = 1 - math.abs(draft.brightness) / 100
-		target.Text = `Brief: utama {activeProject.cover}  ·  {activeProject.tone}  ·  {if activeProject.brightness > 0 then "+" else ""}{activeProject.brightness}%\nPilihan: {draft.cover}  ·  {draft.tone}  ·  {if draft.brightness > 0 then "+" else ""}{draft.brightness}%`
+		local brightness = draft.brightness or 0
+		light.BackgroundColor3 = if brightness < 0 then Color3.new() else Color3.new(1, 1, 1)
+		light.BackgroundTransparency = 1 - math.abs(brightness) / 100
+		target.Text = `Brief: foto utama {photoNames[activeProject.cover]}  ·  nuansa {activeProject.tone}  ·  kecerahan {percent(activeProject.brightness)}`
 		for objective, button in coverButtons do
 			local available = JobEditing.isCover(objective, activeProject)
 			button.Visible = available
@@ -275,21 +289,26 @@ local function buildGui()
 			local selected = draft.cover == objective
 			button.BackgroundColor3 = if selected then orange else green
 			button.TextColor3 = if selected then green else cream
-			button.Text = `{if selected then "✓  " else ""}{objective}{if activeProject.cover == objective then "  ·  sesuai brief" else ""}`
+			button.Text = `{if selected then "✓  " else ""}{photoNames[objective]}`
 		end
 		for name, button in toneButtons do
 			local selected = draft.tone == name
 			button.BackgroundColor3 = if selected then orange else green
 			button.TextColor3 = if selected then green else cream
-			button.Text = `{if selected then "✓  " else ""}{name}{if activeProject.tone == name then "  ·  sesuai brief" else ""}`
+			button.Text = `{if selected then "✓  " else ""}{name}`
 		end
 		for value, button in brightnessButtons do
 			local selected = draft.brightness == value
 			button.BackgroundColor3 = if selected then orange else green
 			button.TextColor3 = if selected then green else cream
-			local formatted = `{if value > 0 then "+" else ""}{value}%`
-			button.Text = `{if selected then "✓  " else ""}{formatted}{if activeProject.brightness == value then "  ·  sesuai brief" else ""}`
+			button.Text = `{if selected then "✓  " else ""}{percent(value)}`
 		end
+		local complete = state:isComplete()
+		submitButton.Active = complete
+		submitButton.AutoButtonColor = complete
+		submitButton.BackgroundColor3 = if complete then orange else Color3.fromRGB(205, 200, 186)
+		submitButton.TextColor3 = green
+		submitButton.Text = if complete then "Kirim proyek ke klien" else "Pilih foto, nuansa, dan kecerahan dulu"
 	end
 
 	for objective, button in coverButtons do
@@ -427,6 +446,7 @@ function JobEditor.showResult(result)
 	closeButton.Font = Enum.Font.BuilderSansBold
 	closeButton.TextSize = 16
 	closeButton.Text = "Tutup"
+	closeButton.Modal = true
 	rounded(closeButton, 12)
 	closeButton.Activated:Connect(function()
 		if resultGui == screen then

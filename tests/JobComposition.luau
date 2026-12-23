@@ -21,6 +21,15 @@ assert(facade(30, 1) < 20)
 assert(facade(60, 2) < 20)
 assert(not facade(-30, 2))
 
+-- 10 studs of sign or bed: a quarter of a 34.64-stud frame, half of a 17.32-stud one.
+local function park(objective, depth, half)
+	return score(objective, 60, 1, v(0, 0, -depth), { v(-half, 0, -depth), v(half, 0, -depth) }, 2)
+end
+assert(park("Panorama", 30, 4.33) == 20)
+assert(park("Plants", 10, 2.887) == 20)
+assert(park("Plants", 30, 2.887) < 20)
+assert(not park("Unknown", 10, 2), "objectives without a framing rule are rejected")
+
 local modelCenter = v(0, 0, -10)
 local modelSamples = { v(-1.6, 0, -10), v(1.6, 0, -10) }
 assert(score("Model", 60, 1, modelCenter, modelSamples, 2) == 20)

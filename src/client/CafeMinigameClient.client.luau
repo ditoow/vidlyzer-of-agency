@@ -267,6 +267,7 @@ closeBtn.Position = UDim2.new(1, 0, 0, 4)
 closeBtn.Size = UDim2.fromOffset(38, 38)
 closeBtn.BackgroundColor3 = LATTE_BG
 closeBtn.Text = "X"
+closeBtn.Modal = true -- kursor bebas selama menu terbuka, termasuk di sudut pandang orang pertama
 closeBtn.FontFace = FONT_BOLD
 closeBtn.TextSize = 16
 closeBtn.TextColor3 = INK

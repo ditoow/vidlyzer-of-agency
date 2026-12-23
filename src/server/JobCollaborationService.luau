@@ -14,12 +14,11 @@ end
 local function nearby(owner, target)
 	local ownerRoot, targetRoot = rootPart(owner), rootPart(target)
 	local project = Jobs.get(owner)
-	local locationObjective = if project and project.kind == "Park" then "Plants" else "Coffee"
-	local location = JobTargets.resolve(workspace, locationObjective)
-	if not ownerRoot or not targetRoot or not location then
+	if not ownerRoot or not targetRoot then
 		return false
 	end
-	local locationPosition = location:GetPivot().Position
+	-- Diukur dari tempat foto model, bukan dari gelas di bar.
+	local locationPosition = JobTargets.modelSpots[if project and project.kind == "Park" then "Park" else "Cafe"][1]
 	return (ownerRoot.Position - targetRoot.Position).Magnitude <= 18
 		and (ownerRoot.Position - locationPosition).Magnitude <= 28
 		and (targetRoot.Position - locationPosition).Magnitude <= 40

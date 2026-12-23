@@ -22,17 +22,24 @@ local world = folder({
 assert(JobTargets.resolve(world, "Model", 17) == customer, "model target follows the player's server-owned customer")
 assert(JobTargets.resolve(world, "Model", 18) == nil, "players cannot resolve another player's model target")
 assert(JobTargets.resolve(world, "Model") == nil, "model targets require an owner id")
-local parkSign, plantingBed = {}, {}
+local parkSign = {}
+local function bed(x, z)
+	return { Name = "Planting bed", Position = vector.create(x, 1.35, z) }
+end
+local plantingBed = bed(-87, -15.69)
+local beds = { bed(-72, -36.69), { Name = "Foliage" }, plantingBed, bed(-87, -36.69) }
 local parkWorld = folder({
 	VidlyAgency = folder({
 		["11 Taman Literasi"] = folder({
 			Wayfinding = folder({ ["Sign Taman"] = parkSign }),
-			Paths = folder({ ["Planting bed"] = plantingBed }),
+			Paths = { GetChildren = function() return beds end },
 		}),
 	}),
 })
 assert(JobTargets.resolve(parkWorld, "Panorama") == parkSign, "the park panorama resolves to its wayfinding sign")
-assert(JobTargets.resolve(parkWorld, "Plants") == plantingBed, "the plant detail resolves to the park bed")
+assert(JobTargets.resolve(parkWorld, "Plants") == plantingBed, "the plant detail resolves to one fixed bed, whatever the child order")
+beds = { bed(-72, -36.69) }
+assert(JobTargets.resolve(parkWorld, "Plants") == nil, "a client without that bed streamed in does not pick another one")
 
 local player = {}
 local project = assert(Jobs.accept(player, "Ready"))
