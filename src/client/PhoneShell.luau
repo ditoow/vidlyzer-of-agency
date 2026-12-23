@@ -4,6 +4,8 @@
 
 local TweenService = game:GetService("TweenService")
 
+local Glass = require(script.Parent:WaitForChild("Glass"))
+
 local WHITE = Color3.new(1, 1, 1)
 local BLACK = Color3.new(0, 0, 0)
 local CREAM = Color3.fromRGB(255, 247, 228)
@@ -25,8 +27,7 @@ local DOCK_HEIGHT = 92
 local ICON_SIZE = 54
 local BODY_POSITION = UDim2.fromOffset(18, STATUS_HEIGHT + HEADER_HEIGHT)
 
-local ICON_FONT = "rbxasset://LuaPackages/Packages/_Index/BuilderIcons/BuilderIcons/BuilderIcons.json"
-local FILLED = Font.new(ICON_FONT, Enum.FontWeight.Bold)
+local FILLED = Glass.ICON_FONT
 local TEXT = Font.fromEnum(Enum.Font.BuilderSans)
 local TEXT_BOLD = Font.fromEnum(Enum.Font.BuilderSansBold)
 

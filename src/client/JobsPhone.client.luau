@@ -118,7 +118,7 @@ local roleOwnerName
 local incomingInvite
 local activeCaptureUserId
 local render
-local launcher
+local launcherIcon
 local marker = label(gui, "", 15, true)
 marker.AnchorPoint = Vector2.new(0.5, 0)
 marker.Position = UDim2.new(0.5, 0, 0, 6)
@@ -572,7 +572,7 @@ end
 drawShop, openShop, closeShop = require(script.Parent:WaitForChild("GlassesPhone"))(body, button, label, green, orange, render)
 
 local function setPhoneOpen(open)
-	launcher.Visible = not open
+	launcherIcon.Text = if open then "x" else "smartphone-portrait"
 	confirming = false
 	if open then
 		if shell.app() == "Toko" then
@@ -607,8 +607,10 @@ openApp = function(id)
 	render()
 end
 
-launcher = Glass.button("PhoneButton", "HP · Jobs", function()
-	setPhoneOpen(true)
+-- Tombol yang sama membuka dan menutup HP.
+local launcher
+launcher, launcherIcon = Glass.iconButton("PhoneButton", "smartphone-portrait", function()
+	setPhoneOpen(not phone.Visible)
 end)
 launcher.Position = UDim2.new(0, 12, 0.32, 0)
 launcher.Parent = gui
