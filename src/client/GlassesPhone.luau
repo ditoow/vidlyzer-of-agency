@@ -31,6 +31,10 @@ local function preview(body, id)
 	view.Size = UDim2.new(1, -8, 0, 154)
 	view.BackgroundColor3 = Color3.fromRGB(213, 232, 218)
 	view.Ambient = Color3.fromRGB(205, 205, 205)
+	view.BorderSizePixel = 0
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 14)
+	corner.Parent = view
 	local camera = Instance.new("Camera")
 	camera.FieldOfView = 32
 	camera.CFrame = CFrame.lookAt(Vector3.new(0.48, 0.1, -3.1) * copy.Size.Y, Vector3.zero)
@@ -67,7 +71,12 @@ return function(body, button, label, green, orange, render)
 	local state
 	local function close()
 		open = false
-		body.CanvasPosition = Vector2.zero
+	end
+	local function start()
+		open = true
+		state = nil
+		selectedId = "glasses"
+		remote:FireServer("Sync", selectedId)
 	end
 	remote.OnClientEvent:Connect(function(result)
 		state = result
@@ -87,22 +96,6 @@ return function(body, button, label, green, orange, render)
 	end)
 
 	local function draw()
-		if not open then
-			button(body, "Toko & Koleksi", green, function()
-				open = true
-				state = nil
-				body.CanvasPosition = Vector2.zero
-				selectedId = "glasses"
-				remote:FireServer("Sync", selectedId)
-				render()
-			end)
-			return false
-		end
-		button(body, "Kembali ke Jobs", green, function()
-			close()
-			render()
-		end)
-		label(body, "Toko & Koleksi", 22, true)
 		for id, item in catalog do
 			button(body, `{item.name} · {item.slot}`, if selectedId == id then orange else green, function()
 				selectedId = id
@@ -113,7 +106,7 @@ return function(body, button, label, green, orange, render)
 		end
 		if not state then
 			label(body, "Memuat koleksi...", 16)
-			return true
+			return
 		end
 		local item = catalog[selectedId]
 		local requirement = state.items and state.items[selectedId] and state.items[selectedId].reputation or 0
@@ -150,7 +143,6 @@ return function(body, button, label, green, orange, render)
 				label(body, "Menunggu data pemain sebelum membeli.", 16)
 			end
 		end
-		return true
 	end
-	return draw, close
+	return draw, start, close
 end

@@ -10,9 +10,12 @@ local collaborationRemote = ReplicatedStorage:WaitForChild("VidlyJobCollab")
 local JobCamera = require(script.Parent.JobCamera)
 local JobEditor = require(script.Parent.JobEditor)
 local Glass = require(script.Parent.Glass)
+local PhoneShell = require(script.Parent.PhoneShell)
 local editorRemote = ReplicatedStorage:WaitForChild("VidlyJobEditor")
 local JobTargets = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("JobTargets"))
 local JobSight = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("JobSight"))
+local FlyConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("FlyConfig"))
+local ScooterConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ScooterConfig"))
 local green = Color3.fromRGB(22, 65, 51)
 local cream = Color3.fromRGB(255, 247, 228)
 local orange = Color3.fromRGB(255, 159, 75)
@@ -21,6 +24,7 @@ local white = Color3.fromRGB(255, 255, 250)
 local gui = Instance.new("ScreenGui")
 gui.Name = "VidlyJobsPhone"
 gui.ResetOnSpawn = false
+gui.DisplayOrder = 10 -- di layar pendek HP menutupi HUD skuter, jadi harus di atasnya
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = player:WaitForChild("PlayerGui")
 
@@ -44,19 +48,6 @@ local function button(parent, text, color, callback)
 	return item
 end
 
-local phone = Instance.new("Frame")
-phone.Size = UDim2.new(1, -24, 1, -24)
-phone.AnchorPoint = Vector2.new(0.5, 0.5)
-phone.Position = UDim2.fromScale(0.5, 0.5)
-phone.BackgroundColor3 = cream
-phone.Visible = false
-phone.ZIndex = 2
-rounded(phone, 22)
-local limit = Instance.new("UISizeConstraint")
-limit.MaxSize = Vector2.new(380, 548)
-limit.Parent = phone
-phone.Parent = gui
-
 local function label(parent, text, size, bold)
 	local item = Instance.new("TextLabel")
 	item.Size = UDim2.new(1, -12, 0, 0)
@@ -72,20 +63,28 @@ local function label(parent, text, size, bold)
 	return item
 end
 
-local title = label(phone, "Vidly Jobs", 24, true)
-title.Position = UDim2.fromOffset(18, 16)
-title.Size = UDim2.new(1, -110, 0, 30)
+-- Reputasi yang membuka sesuatu; dipakai halaman Dompet dan widgetnya.
+local unlocks = {
+	{ reputation = 60, name = "Tas kamera di Toko" },
+	{ reputation = 100, name = "Misi Weekend di Taman Literasi" },
+}
 
-local body = Instance.new("ScrollingFrame")
-body.BackgroundTransparency = 1
-body.BorderSizePixel = 0
-body.Position = UDim2.fromOffset(18, 64)
-body.Size = UDim2.new(1, -28, 1, -80)
-body.CanvasSize = UDim2.new()
-body.AutomaticCanvasSize = Enum.AutomaticSize.Y
-body.ScrollBarThickness = 4
-body.ScrollBarImageColor3 = green
-body.Parent = phone
+local openApp, closePhone
+local shell = PhoneShell.new(gui, {
+	{ id = "Jobs", name = "Jobs", title = "Vidly Jobs", icon = "photo-camera", top = Color3.fromRGB(255, 178, 92), bottom = Color3.fromRGB(233, 106, 52) },
+	{ id = "Toko", name = "Toko", title = "Toko & Koleksi", icon = "shopping-basket", top = Color3.fromRGB(72, 168, 122), bottom = Color3.fromRGB(22, 88, 66) },
+	{ id = "Dompet", name = "Dompet", title = "Dompet", icon = "wallet", top = Color3.fromRGB(86, 92, 112), bottom = Color3.fromRGB(28, 30, 42) },
+	{ id = "Skuter", name = "Skuter", title = "Skuter", icon = "person-racing", top = Color3.fromRGB(98, 176, 240), bottom = Color3.fromRGB(38, 92, 190) },
+}, {
+	onApp = function(id)
+		openApp(id)
+	end,
+	onClose = function()
+		closePhone()
+	end,
+})
+local phone = shell.root
+local body = shell.body
 
 local layout = Instance.new("UIListLayout")
 layout.Padding = UDim.new(0, 10)
@@ -290,7 +289,7 @@ RunService.RenderStepped:Connect(function()
 	marker.Text = `      {target[1]} · {math.round(delta.Magnitude)} stud`
 end)
 
-local drawShop, closeShop
+local drawShop, openShop, closeShop
 
 -- Aturannya sama dengan pemeriksaan server, supaya petunjuk dan hasil simpan tidak bertentangan.
 local function modelSight(modelKind)
@@ -372,7 +371,56 @@ local function requestModelCapture(projectId, labelText, example, modelUserId, m
 	remote:FireServer("StartModelPhoto", projectId, requestId, modelUserId)
 end
 
+local function nextUnlock(reputation)
+	for _, unlock in unlocks do
+		if reputation < unlock.reputation then
+			return unlock
+		end
+	end
+	return nil
+end
+
+local function updateWidgets()
+	local reputation = player:GetAttribute(Rupiah.REPUTATION_ATTRIBUTE) or 0
+	local balance = player:GetAttribute(Rupiah.BALANCE_ATTRIBUTE)
+	local unlock = nextUnlock(reputation)
+	shell.setWallet(
+		if balance then Rupiah.format(balance) else "Memuat...",
+		`REP : {reputation}`,
+		if unlock then `{unlock.reputation - reputation} REP lagi` else "Semua terbuka",
+		if unlock then reputation / unlock.reputation else 1
+	)
+	if not project then
+		shell.setJob("Belum ada job", "Ketuk untuk ambil brief", "", 0)
+		return
+	end
+	local done = 0
+	for _, objective in project.objectives do
+		if project.photos[objective] then
+			done += 1
+		end
+	end
+	shell.setJob(`{done}/{#project.objectives} foto`, project.name, destinations[project.destination][1], done / #project.objectives)
+end
+
+local function drawWallet(line)
+	local reputation = player:GetAttribute(Rupiah.REPUTATION_ATTRIBUTE) or 0
+	local balance = player:GetAttribute(Rupiah.BALANCE_ATTRIBUTE)
+	line("SALDO", true)
+	label(body, if balance then Rupiah.format(balance) else "Memuat...", 32, true)
+	line("Dipakai belanja di Toko.")
+	line("REPUTASI", true)
+	label(body, `REP : {reputation}`, 32, true)
+	line("Naik tiap proyek selesai: +20, atau +25 kalau dapat bintang 5. Reputasi tidak berkurang saat belanja.")
+	line("YANG TERBUKA", true)
+	for _, unlock in unlocks do
+		local open = reputation >= unlock.reputation
+		line(`{if open then "✓" else "○"}  {unlock.reputation} REP · {unlock.name}`, open)
+	end
+end
+
 render = function()
+	updateWidgets()
 	if not phone.Visible then
 		return
 	end
@@ -383,6 +431,16 @@ render = function()
 	end
 	local function line(text, bold)
 		label(body, text, 16, bold)
+	end
+	local app = shell.app()
+	if app == "Toko" then
+		drawShop()
+		return
+	elseif app == "Dompet" then
+		drawWallet(line)
+		return
+	elseif app ~= "Jobs" then
+		return
 	end
 	if confirming and project then
 		label(body, "Batalkan proyek?", 22, true)
@@ -398,9 +456,6 @@ render = function()
 		return
 	end
 
-	if drawShop() then
-		return
-	end
 	if guide then
 		line("Mulai di sini", true)
 		line("Ambil brief, ikuti panah, lalu simpan tiga foto. Edit dan kirim di komputer Studio.")
@@ -514,27 +569,49 @@ render = function()
 	line(if rep >= 100 then "Syarat 100 reputasi terpenuhi." else `Terkunci · {rep}/100 reputasi`)
 end
 
-drawShop, closeShop = require(script.Parent:WaitForChild("GlassesPhone"))(body, button, label, green, orange, render)
+drawShop, openShop, closeShop = require(script.Parent:WaitForChild("GlassesPhone"))(body, button, label, green, orange, render)
 
-local function toggle()
-	phone.Visible = not phone.Visible
-	launcher.Visible = not phone.Visible
+local function setPhoneOpen(open)
+	launcher.Visible = not open
 	confirming = false
-	body.CanvasPosition = Vector2.zero
-	if not phone.Visible then
+	if open then
+		if shell.app() == "Toko" then
+			openShop()
+		end
+	else
 		closeShop()
 		guide = false
+	end
+	shell.setOpen(open)
+	render()
+end
+
+closePhone = function()
+	setPhoneOpen(false)
+end
+
+openApp = function(id)
+	if id == "Skuter" then
+		closePhone()
+		if player:GetAttribute(FlyConfig.ENABLED) ~= true then
+			ReplicatedStorage:WaitForChild(ScooterConfig.REMOTE_NAME):FireServer("Toggle")
+		end
+		return
+	end
+	confirming = false
+	closeShop()
+	shell.showApp(id)
+	if id == "Toko" then
+		openShop()
 	end
 	render()
 end
 
-launcher = Glass.button("PhoneButton", "HP · Jobs", toggle)
+launcher = Glass.button("PhoneButton", "HP · Jobs", function()
+	setPhoneOpen(true)
+end)
 launcher.Position = UDim2.new(0, 12, 0.32, 0)
 launcher.Parent = gui
-local close = button(phone, "Tutup", green, toggle)
-close.Size = UDim2.fromOffset(76, 44)
-close.Position = UDim2.new(1, -86, 0, 8)
-close.Modal = true
 
 remote.OnClientEvent:Connect(function(current, objective, requestId, ok, reason, modelUserId)
 	if objective == "ModelStart" then
@@ -579,6 +656,15 @@ remote.OnClientEvent:Connect(function(current, objective, requestId, ok, reason,
 	end
 	render()
 end)
-player:GetAttributeChangedSignal("CreatorReputation"):Connect(render)
+player:GetAttributeChangedSignal(Rupiah.REPUTATION_ATTRIBUTE):Connect(render)
+-- Gaji masuk tiap menit; jangan gambar ulang aplikasi lain, nanti tombolnya hilang saat sedang diklik.
+player:GetAttributeChangedSignal(Rupiah.BALANCE_ATTRIBUTE):Connect(function()
+	if shell.app() == "Dompet" then
+		render()
+	else
+		updateWidgets()
+	end
+end)
+updateWidgets()
 player:GetAttributeChangedSignal(Rupiah.STATUS_ATTRIBUTE):Connect(render)
 remote:FireServer("Sync")
