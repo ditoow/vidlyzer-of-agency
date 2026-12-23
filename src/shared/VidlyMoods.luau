@@ -1,7 +1,8 @@
 -- Environment presets are local to the viewer. No server replication or polling.
--- Soft Cozy Realism: Early Dusk ("Sore") default with warm amber pools & cool twilight depth.
+-- Senja shares the Sore preset.
 local Lighting = game:GetService("Lighting")
 local Terrain = workspace:FindFirstChildOfClass("Terrain")
+local initialWind = workspace.GlobalWind
 local rgb = Color3.fromRGB
 
 local presets = {
@@ -40,40 +41,43 @@ local presets = {
         dofFar = 0.14,
     },
     Sore = {
-        -- Hyper-Realistic Warm Orange Sunset (Senja Hangat): photorealistic skybox + IBL + crisp-soft shadows
-        time = 17.28,
-        lat = 18,
-        sun = 2.65,
-        softness = 0.34,
-        ambient = rgb(94, 74, 68),
-        sky = rgb(138, 106, 94),
-        shiftTop = rgb(255, 186, 120),
-        shiftBot = rgb(136, 98, 92),
-        exposure = 0.02,
-        diffuse = 0.78,
-        specular = 0.85,
-        airDensity = 0.31,
-        airOffset = 0.16,
-        airColor = rgb(255, 194, 144),
-        airDecay = rgb(216, 134, 108),
-        airGlare = 0.62,
-        haze = 2.0,
-        cloudCover = 0.62,
-        cloudDensity = 0.64,
-        cloudColor = rgb(255, 204, 158),
-        tint = rgb(255, 240, 222),
-        ccBright = 0.01,
-        contrast = 0.09,
-        sat = 0.06,
-        bloomInt = 0.34,
-        bloomSize = 34,
-        bloomThr = 1.28,
-        rays = 0.20,
-        raySpread = 0.90,
-        dofDist = 48,
-        dofRad = 72,
-        dofFar = 0.16,
-        sunSize = 18,
+        -- Align the golden cloud bank with the afternoon sun over Blok M.
+        time = 16.8,
+        lat = 11,
+        sun = 3.4,
+        softness = 0.24,
+        ambient = rgb(78, 52, 41),
+        sky = rgb(141, 100, 83),
+        shiftTop = rgb(211, 84, 10),
+        shiftBot = rgb(8, 10, 16),
+        exposure = -0.025,
+        diffuse = 1,
+        specular = 1,
+        airStart = 55,
+        airDensity = 0.415,
+        airOffset = 0.06,
+        airColor = rgb(255, 133, 53),
+        airDecay = rgb(198, 89, 61),
+        airGlare = 0.4,
+        haze = 1.65,
+        cloudCover = 0.56,
+        cloudDensity = 0.55,
+        cloudColor = rgb(255, 149, 79),
+        wind = Vector3.new(9, 0, 18),
+        tint = rgb(255, 184, 121),
+        ccBright = 0,
+        contrast = 0.035,
+        sat = 0.085,
+        bloomInt = 0.31,
+        bloomSize = 32,
+        bloomThr = 1.38,
+        rays = 0.072,
+        raySpread = 0.77,
+        dofDist = 52,
+        dofRad = 58,
+        dofFar = 0.09,
+        sunSize = 6,
+        skyYaw = -55,
         skybox = {
             Bk = "rbxassetid://653719502",
             Dn = "rbxassetid://653718790",
@@ -158,11 +162,13 @@ local function apply(name)
         sky.SkyboxLf = mood.skybox.Lf
         sky.SkyboxRt = mood.skybox.Rt
         sky.SkyboxUp = mood.skybox.Up
+        sky.SkyboxOrientation = Vector3.new(0, mood.skyYaw or 0, 0)
         sky.SunAngularSize = mood.sunSize or 18
         sky.CelestialBodiesShown = true
     end
 
     local air = effect("Atmosphere")
+    air.StartDistance = mood.airStart or 0
     air.Density = mood.airDensity
     air.Offset = mood.airOffset
     air.Color = mood.airColor
@@ -170,6 +176,8 @@ local function apply(name)
     air.Glare = mood.airGlare
     air.Haze = mood.haze
 
+    -- The engine drifts dynamic clouds over the fixed high cloud layer.
+    workspace.GlobalWind = mood.wind or initialWind
     if Terrain then
         local clouds = Terrain:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
         clouds.Name = "VidlyClouds"
@@ -199,7 +207,7 @@ local function apply(name)
     sun.Spread = mood.raySpread
 
     local focus = effect("DepthOfFieldEffect")
-    focus.Enabled = true
+    focus.Enabled = mood.dofFar > 0
     focus.FocusDistance = mood.dofDist
     focus.InFocusRadius = mood.dofRad
     focus.NearIntensity = 0

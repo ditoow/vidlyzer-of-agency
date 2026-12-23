@@ -28,6 +28,16 @@ rojo build -o target/code.rbxlx
 
 Hilangkan `-- --preview` untuk membuat file Blender tanpa merender PNG. Ekspor ulang menimpa hasil di `target/`. Simpan edit manual di salinan terpisah.
 
+## Detail permanen di Studio
+
+Setelah mengimpor ulang map, jalankan isi skrip berikut satu per satu di Command Bar dalam mode Edit. Simpan place setelah memeriksa hasilnya. Rojo tidak memetakan Workspace.
+
+1. `src/art/bake_trees.luau` membuat pohon permanen.
+2. `src/art/bake_materials.luau` menerapkan material, warna tanaman, pengaturan lampu dan efek debu.
+3. `src/art/bake_street.luau` membuat model `Street edging` di `06 Blok M/Plaza` berisi tepi trotoar dan drainase. Skrip melewati model yang sudah ada.
+
+Setiap model `RainTree` bisa dipindahkan atau diedit langsung di Workspace. Mesh asli disimpan di `ServerStorage/VidlyTreeOriginals` dengan referensi `Replacement` ke model penggantinya. Menjalankan skrip lagi akan melewati pohon yang sudah dikonversi.
+
 ## Sumber dan hasil
 
 - `vidly.py` mengatur geometri dan palet. `assets.json` memetakan aset mesh, tekstur dan varian material Roblox. Tampilan aset di Studio bergantung pada izin pemuatan aset.
