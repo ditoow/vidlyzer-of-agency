@@ -46,15 +46,16 @@ function Rupiah.formatChange(amount: number): string
 	return if amount > 0 then `+{Rupiah.format(amount)}` else Rupiah.format(amount)
 end
 
+-- 90 -> "REP : 90". Peringatan hanya muncul kalau progres tidak tersimpan.
 function Rupiah.progressText(status: Status?, reputation: number?): string
 	if not status or status == "Loading" then
-		return "Memuat data\nTransaksi ditunda"
+		return "REP : ..."
 	end
 	local value = if reputation then groupThousands(reputation) else "..."
 	if status == "Temporary" then
-		return `Reputasi {value}  |  Tidak disimpan\nTransaksi ditunda`
+		return `REP : {value} · Tidak disimpan`
 	end
-	return `Reputasi {value}\nPenyimpanan aktif`
+	return `REP : {value}`
 end
 
 return Rupiah

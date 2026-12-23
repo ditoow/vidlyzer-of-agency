@@ -3,12 +3,18 @@
 
 local WHITE = Color3.new(1, 1, 1)
 
+local TEXT_COLOR = Color3.fromRGB(250, 250, 252)
+
 local Glass = {}
+
+Glass.TRANSPARENCY = 0.45
+-- Sama dengan tinggi tombol bawaan Roblox di baris atas.
+Glass.BUTTON_HEIGHT = 44
 
 -- Menjadikan frame sebagai kapsul kaca: blur latar, tint gelap, kilau tepi, dan bayangan.
 function Glass.apply(frame: Frame)
 	frame.BackgroundColor3 = WHITE
-	frame.BackgroundTransparency = 0.45
+	frame.BackgroundTransparency = Glass.TRANSPARENCY
 	frame.BorderSizePixel = 0
 
 	local corner = Instance.new("UICorner")
@@ -57,6 +63,53 @@ function Glass.apply(frame: Frame)
 	dropShadow.ShowBehindParent = false
 	dropShadow.ZIndex = 1
 	dropShadow.Parent = frame
+end
+
+-- Kapsul berisi satu teks; lebarnya mengikuti teks.
+function Glass.pill(name: string, height: number, padding: number, textSize: number): (Frame, TextLabel)
+	local pill = Instance.new("Frame")
+	pill.Name = name
+	pill.AutomaticSize = Enum.AutomaticSize.X
+	pill.Size = UDim2.fromOffset(0, height)
+	Glass.apply(pill)
+
+	local label = Instance.new("TextLabel")
+	label.Name = "Label"
+	label.AutomaticSize = Enum.AutomaticSize.X
+	label.Size = UDim2.fromScale(0, 1)
+	label.BackgroundTransparency = 1
+	label.FontFace = Font.fromEnum(Enum.Font.BuilderSansBold)
+	label.TextSize = textSize
+	label.TextColor3 = TEXT_COLOR
+	label.Parent = pill
+
+	local inset = Instance.new("UIPadding")
+	inset.PaddingLeft = UDim.new(0, padding)
+	inset.PaddingRight = UDim.new(0, padding)
+	inset.Parent = label
+
+	return pill, label
+end
+
+-- Kapsul saldo yang bisa diklik. Area kliknya terpisah karena gradien kaca ikut mewarnai teks tombol.
+function Glass.button(name: string, text: string, onActivated: () -> ()): (Frame, TextLabel)
+	local pill, label = Glass.pill(name, Glass.BUTTON_HEIGHT, 18, 22)
+	label.Text = text
+
+	local hit = Instance.new("TextButton")
+	hit.Name = "Hit"
+	hit.BackgroundTransparency = 1
+	hit.Text = ""
+	hit.Size = UDim2.fromScale(1, 1)
+	hit.Activated:Connect(onActivated)
+	hit:GetPropertyChangedSignal("GuiState"):Connect(function()
+		pill.BackgroundTransparency = if hit.GuiState == Enum.GuiState.Press then 0.15
+			elseif hit.GuiState == Enum.GuiState.Hover then 0.3
+			else Glass.TRANSPARENCY
+	end)
+	hit.Parent = pill
+
+	return pill, label
 end
 
 return Glass
